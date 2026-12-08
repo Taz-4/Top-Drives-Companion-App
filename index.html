@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en-GB">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -43,7 +43,7 @@
         <div class="bg-slate-800 border border-slate-700 rounded-lg p-6 max-w-xs w-full space-y-4 shadow-2xl text-center">
             <h3 class="text-base font-bold text-slate-200">Access Restricted</h3>
             <p class="text-xs text-slate-400">Enter your PIN to access the Pack Logger.</p>
-            
+
             <div>
                 <input type="password" id="pin-input" maxlength="8" placeholder="••••" autocomplete="off" onkeydown="if(event.key==='Enter') verifyPin()" class="w-full bg-slate-900 border border-slate-700 rounded p-2 text-center text-lg tracking-widest text-slate-100 focus:outline-none focus:border-emerald-500">
                 <p id="pin-error" class="text-[11px] text-red-400 mt-1 hidden">Incorrect PIN. Try again.</p>
@@ -57,18 +57,21 @@
 
     <div class="max-w-[1400px] mx-auto space-y-6">
         <!-- Header -->
-        <div class="flex justify-between items-center">
-            <div class="flex items-center space-x-4">
+        <div class="flex flex-wrap justify-between items-center gap-3">
+            <div class="flex flex-wrap items-center gap-3">
                 <h1 class="text-2xl font-black tracking-tight brand-title">Top Drives Pack Logger</h1>
                 <button id="global-undo-btn" onclick="triggerGlobalUndo()" disabled class="bg-slate-800 border border-slate-700 text-slate-500 font-medium text-xs px-3 py-1.5 rounded flex items-center space-x-1.5 cursor-not-allowed transition">
                     <span>↩</span>
                     <span id="undo-label">Undo (Ready)</span>
                 </button>
+                <button id="archive-legacy-btn" onclick="archiveLegacyPulls()" class="bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-300 font-medium text-xs px-3 py-1.5 rounded transition" title="Move legacy pulls to pulls_legacy table and remove from active pulls">
+                    Archive Legacy
+                </button>
             </div>
             <span id="db-status" class="bg-emerald-900/50 text-emerald-400 text-xs px-3 py-1 rounded border border-emerald-700">Database Connected</span>
         </div>
 
-        <!-- Tabs (LOCKED ORDER: Pack Logger | Analytics & Statistics | Calendar Heatmap | Pack Search | All Logs & History always last) -->
+        <!-- Tabs -->
         <div class="border-b border-slate-800">
             <nav class="flex flex-wrap gap-2">
                 <button id="tab-btn-logger" onclick="switchTab('logger')" class="px-5 py-2.5 text-sm font-bold rounded-t-lg bg-emerald-600 text-white border-b-2 border-emerald-400 shadow-[0_0_15px_rgba(16,185,129,0.4)] cursor-pointer flex items-center gap-2">
@@ -82,9 +85,6 @@
                 </button>
                 <button id="tab-btn-filtered" onclick="switchTab('filtered')" class="px-4 py-2 text-sm font-medium rounded-t-lg text-slate-400 hover:text-slate-200 cursor-pointer">
                     Pack Search
-                </button>
-                <button id="tab-btn-history" onclick="switchTab('history')" class="px-4 py-2 text-sm font-medium rounded-t-lg text-slate-400 hover:text-slate-200 cursor-pointer">
-                    All Logs & History
                 </button>
             </nav>
         </div>
@@ -152,7 +152,7 @@
             <div class="lg:col-span-8 bg-slate-800 p-6 rounded-lg border border-slate-700 space-y-3">
                 <div class="flex justify-between items-center">
                     <h2 class="text-lg font-bold text-slate-200">Recent Logged Pulls <span class="text-xs text-slate-500 font-normal">(Last 30 Cards)</span></h2>
-                    <button onclick="switchTab('history')" class="text-xs text-emerald-400 hover:underline">View All History →</button>
+                    <button onclick="switchTab('filtered')" class="text-xs text-emerald-400 hover:underline">Search All Packs →</button>
                 </div>
                 <div class="overflow-x-auto">
                     <table class="w-full text-left text-xs text-slate-300">
@@ -218,15 +218,15 @@
             <!-- Rarity Breakdown Bars & Comparison Table -->
             <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
                 <!-- Left: Rarity Visual Distribution Bars -->
-                <div class="lg:col-span-6 bg-slate-900 border border-slate-700 p-5 rounded-lg space-y-4">
+                <div class="lg:col-span-5 bg-slate-900 border border-slate-700 p-5 rounded-lg space-y-4">
                     <h3 class="text-sm font-bold text-slate-200 uppercase font-mono tracking-wider">Rarity of cards pulled</h3>
                     <div id="rarity-bars-container" class="space-y-3 pt-2">
                         <!-- Populated dynamically -->
                     </div>
                 </div>
 
-                <!-- Right: Detailed Variance & Odds Table -->
-                <div class="lg:col-span-6 bg-slate-900 border border-slate-700 p-5 rounded-lg space-y-3">
+                <!-- Right: Detailed Variance & Odds Table (Actual, Actual %, Expected, Expected %, Variance) -->
+                <div class="lg:col-span-7 bg-slate-900 border border-slate-700 p-5 rounded-lg space-y-3">
                     <h3 class="text-sm font-bold text-slate-200 uppercase font-mono tracking-wider">Drop Rate Variance vs Game Odds</h3>
                     <div class="overflow-x-auto">
                         <table class="w-full text-left text-xs text-slate-300">
@@ -235,15 +235,31 @@
                                     <th class="py-2.5 px-3">Rarity Tier</th>
                                     <th class="py-2.5 px-3 text-right">Actual</th>
                                     <th class="py-2.5 px-3 text-right">Actual %</th>
-                                    <th class="py-2.5 px-3 text-right">Expected (Odds)</th>
+                                    <th class="py-2.5 px-3 text-right">Expected</th>
+                                    <th class="py-2.5 px-3 text-right">Expected %</th>
                                     <th class="py-2.5 px-3 text-right">Variance</th>
                                 </tr>
                             </thead>
                             <tbody id="analytics-table-body" class="divide-y divide-slate-800">
-                                <tr><td colspan="5" class="p-4 text-center text-slate-500">Calculating analytics...</td></tr>
+                                <tr><td colspan="6" class="p-4 text-center text-slate-500">Calculating analytics...</td></tr>
                             </tbody>
                         </table>
                     </div>
+                </div>
+            </div>
+
+            <!-- Luck Factor Over Time Visualisation -->
+            <div class="bg-slate-900 border border-slate-700 p-5 rounded-lg space-y-3">
+                <div class="flex flex-wrap justify-between items-baseline gap-2">
+                    <div class="space-y-1">
+                        <h3 class="text-sm font-bold text-slate-200 uppercase font-mono tracking-wider">Overall Luck Factor Over Time</h3>
+                        <p class="text-[11px] text-slate-400 font-mono">Cumulative high-rarity luck factor (Legendary, Epic, Ultra Rare actual vs expected) across chronological pack openings. Dashed line = 100% expected baseline.</p>
+                    </div>
+                    <span id="luck-timeline-summary" class="text-xs font-mono text-emerald-400"></span>
+                </div>
+                <div class="relative h-[220px] w-full bg-slate-950/60 border border-slate-800 rounded p-2">
+                    <canvas id="luckTimelineCanvas" class="w-full h-full"></canvas>
+                    <div id="luckChartTooltip" class="absolute hidden pointer-events-none bg-slate-900 border border-slate-700 text-slate-100 text-[10px] font-mono px-2.5 py-1.5 rounded shadow-xl z-20 whitespace-nowrap"></div>
                 </div>
             </div>
 
@@ -292,10 +308,8 @@
                     <div class="relative flex-1 min-h-[260px] bg-slate-950/60 border border-slate-800 rounded p-2 flex flex-col justify-between">
                         <div class="relative flex-1 w-full min-h-[220px]">
                             <canvas id="rqAnalyticsCanvas" class="w-full h-full"></canvas>
-                            <!-- Hover Tooltip Element -->
                             <div id="rqChartTooltip" class="absolute hidden pointer-events-none bg-slate-900 border border-slate-700 text-slate-100 text-[10px] font-mono px-2 py-1 rounded shadow-xl z-20 whitespace-nowrap"></div>
                         </div>
-                        <!-- X-axis wrapped labels with pack opening counts -->
                         <div id="rq-xaxis-labels" style="display: grid; gap: 2px;" class="pt-2 border-t border-slate-800">
                             <!-- Populated dynamically -->
                         </div>
@@ -309,10 +323,12 @@
             <div class="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
                 <div>
                     <h2 class="text-lg font-bold text-slate-200">Calendar Pull Heatmap</h2>
-                    <p class="text-xs text-slate-400">Click any date to inspect full haul details on the right panel.</p>
+                    <p class="text-xs text-slate-400">Click any date to inspect full haul details and daily Luck Factor on the right panel.</p>
                 </div>
 
-                <div class="flex items-center gap-3">
+                <div class="flex flex-wrap items-center gap-3">
+                    <span id="calendar-period-luck" class="bg-slate-900 border border-slate-700 px-3 py-1.5 rounded text-xs font-mono text-emerald-400">Luck: 100.0%</span>
+
                     <div class="bg-slate-900 border border-slate-700 p-1 rounded flex text-xs font-mono">
                         <button id="cal-mode-month" onclick="setCalendarViewMode('month')" class="px-3 py-1 rounded bg-emerald-600 text-white font-bold transition">Month View</button>
                         <button id="cal-mode-year" onclick="setCalendarViewMode('year')" class="px-3 py-1 rounded text-slate-400 hover:text-slate-200 transition">Year View</button>
@@ -353,6 +369,12 @@
                             <div id="selected-day-sub" class="text-[11px] text-slate-400 font-mono">0 cars packed</div>
                         </div>
                         <span id="selected-day-badge" class="px-2 py-0.5 rounded text-xs font-mono bg-slate-800 text-slate-400 border border-slate-700">None</span>
+                    </div>
+
+                    <!-- Embedded Daily Luck Factor Strip -->
+                    <div id="selected-day-luck-box" class="bg-slate-950/70 border border-slate-800 rounded px-3 py-2 flex justify-between items-center text-xs font-mono">
+                        <span class="text-slate-400">Day Luck Factor</span>
+                        <span id="selected-day-luck-value" class="font-bold text-slate-400">—</span>
                     </div>
 
                     <!-- Summary Pills -->
@@ -476,7 +498,7 @@
                     </div>
                 </div>
 
-                <!-- Right: Filtered Variance & Odds Table -->
+                <!-- Right: Filtered Variance & Odds Table (Actual, Actual %, Expected, Expected %, Variance) -->
                 <div class="lg:col-span-7 bg-slate-900 border border-slate-700 p-5 rounded-lg space-y-3">
                     <div class="flex flex-wrap justify-between items-center gap-2">
                         <h3 class="text-sm font-bold text-slate-200 uppercase font-mono tracking-wider">Drop Rate Variance vs Game Odds</h3>
@@ -489,12 +511,13 @@
                                     <th class="py-2.5 px-3">Rarity Tier</th>
                                     <th class="py-2.5 px-3 text-right">Actual</th>
                                     <th class="py-2.5 px-3 text-right">Actual %</th>
-                                    <th class="py-2.5 px-3 text-right">Expected (Odds)</th>
+                                    <th class="py-2.5 px-3 text-right">Expected</th>
+                                    <th class="py-2.5 px-3 text-right">Expected %</th>
                                     <th class="py-2.5 px-3 text-right">Variance</th>
                                 </tr>
                             </thead>
                             <tbody id="filtered-table-body" class="divide-y divide-slate-800">
-                                <tr><td colspan="5" class="p-4 text-center text-slate-500">Select parameters...</td></tr>
+                                <tr><td colspan="6" class="p-4 text-center text-slate-500">Select parameters...</td></tr>
                             </tbody>
                         </table>
                     </div>
@@ -522,7 +545,7 @@
                 </div>
             </div>
 
-            <!-- Full Matching Packs & Pulls Explorer (Paginated — displays ALL matching results) -->
+            <!-- Full Matching Packs & Pulls Explorer (Paginated) -->
             <div class="bg-slate-900 border border-slate-700 p-5 rounded-lg space-y-4">
                 <div class="flex flex-col md:flex-row justify-between items-start md:items-center gap-3 border-b border-slate-800 pb-3">
                     <div>
@@ -558,40 +581,6 @@
                         <button id="filtered-next-btn" onclick="changeFilteredPage(1)" disabled class="bg-slate-800 border border-slate-700 hover:bg-slate-700 disabled:opacity-40 disabled:cursor-not-allowed text-slate-200 px-3 py-1.5 rounded transition">Next →</button>
                     </div>
                 </div>
-            </div>
-        </div>
-
-        <!-- TAB 5 (END TAB): ALL LOGS & HISTORY -->
-        <div id="tab-content-history" class="hidden bg-slate-800 p-6 rounded-lg border border-slate-700 space-y-4">
-            <div class="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
-                <div>
-                    <h2 class="text-lg font-bold text-slate-200">Complete Pull History</h2>
-                    <p class="text-xs text-slate-400">Search and edit across recorded database entries. Click column headers to sort.</p>
-                </div>
-                <div class="w-full md:w-80">
-                    <input type="text" id="history-search-input" oninput="loadHistoryPulls()" placeholder="Search car, pack, or flavour..." class="w-full bg-slate-900 border border-slate-700 rounded p-2 text-xs text-slate-100 focus:outline-none focus:border-emerald-500">
-                </div>
-            </div>
-
-            <div class="overflow-x-auto">
-                <table class="w-full text-left text-xs text-slate-300">
-                    <thead class="bg-slate-900 text-slate-400 uppercase font-mono select-none">
-                        <tr>
-                            <th onclick="toggleSort('date')" class="py-3 px-3 w-28 cursor-pointer hover:text-emerald-400 transition">Date ↕</th>
-                            <th onclick="toggleSort('pack_type')" class="py-3 px-3 w-32 cursor-pointer hover:text-emerald-400 transition">Pack & Slot ↕</th>
-                            <th onclick="toggleSort('obtained')" class="py-3 px-3 w-28 cursor-pointer hover:text-emerald-400 transition">Obtained ↕</th>
-                            <th onclick="toggleSort('pack_subtype')" class="py-3 px-3 w-28 cursor-pointer hover:text-emerald-400 transition">Flavour ↕</th>
-                            <th onclick="toggleSort('car_name')" class="py-3 px-3 cursor-pointer hover:text-emerald-400 transition">Car ↕</th>
-                            <th onclick="toggleSort('car_rq')" class="py-3 px-3 text-right w-16 cursor-pointer hover:text-emerald-400 transition">RQ ↕</th>
-                            <th onclick="toggleSort('car_rarity')" class="py-3 px-3 w-28 cursor-pointer hover:text-emerald-400 transition">Rarity ↕</th>
-                            <th class="py-3 px-2 text-center w-12">Edit</th>
-                            <th class="py-3 px-2 text-center w-12">Delete</th>
-                        </tr>
-                    </thead>
-                    <tbody id="history-table-body" class="divide-y divide-slate-800">
-                        <tr><td colspan="9" class="p-4 text-center text-slate-500">Loading full history...</td></tr>
-                    </tbody>
-                </table>
             </div>
         </div>
     </div>
@@ -666,7 +655,7 @@
         function verifyPin() {
             const input = document.getElementById('pin-input').value;
             const errorEl = document.getElementById('pin-error');
-            
+
             if (input === APP_PIN) {
                 localStorage.setItem('app_authenticated', 'true');
                 document.getElementById('pin-modal').classList.add('hidden');
@@ -699,9 +688,6 @@
         let filteredCurrentPage = 1;
         let filteredPageSize = 25;
 
-        let currentSortColumn = 'date';
-        let currentSortAscending = false;
-
         let currentCalendarYear = new Date().getFullYear();
         let currentCalendarMonth = new Date().getMonth();
         let calendarViewMode = 'month';
@@ -710,9 +696,18 @@
         const todayStr = `${todayObj.getFullYear()}-${String(todayObj.getMonth() + 1).padStart(2, '0')}-${String(todayObj.getDate()).padStart(2, '0')}`;
         let selectedCalendarDate = todayStr;
 
-        const DEFAULT_PACK_TYPES = ['Aluminium', 'Carbon Fibre', 'Carbon Fiber', 'Ceramic', 'Ceramic Lite', 'Plastic', 'Platinum', 'Racing Pack', 'Steel', 'Titanium', 'Sapphire', 'Diamond', 'Black Diamond'];
+        const DEFAULT_PACK_TYPES = ['Aluminium', 'Carbon Fiber', 'Ceramic', 'Ceramic Lite', 'Plastic', 'Platinum', 'Racing Pack', 'Steel', 'Titanium', 'Sapphire', 'Diamond', 'Black Diamond'];
         const DEFAULT_OBTAINED_OPTIONS = ['Adverts', 'Air Miles', 'Builder Coins', 'Cash', 'Challenge', 'Daily', 'Event', 'Free', 'Gold', 'IRL Money', 'Nismo', 'Objectives', 'Oddities Coin', 'Racing Coin', 'Spotted', 'Tri-series'];
         const DEFAULT_FLAVOUR_OPTIONS = [];
+
+        function canonicalPackType(val) {
+            const trimmed = (val || '').trim();
+            if (!trimmed) return '';
+            if (trimmed.toLowerCase() === 'carbon fibre' || trimmed.toLowerCase() === 'carbon fiber') {
+                return 'Carbon Fiber';
+            }
+            return trimmed;
+        }
 
         const PACK_ODDS_DATA = {
             "Plastic": {
@@ -786,22 +781,6 @@
                     "3": { "Rare": 20.0, "Uncommon": 80.0 },
                     "4": { "Rare": 100.0 },
                     "5": { "Legendary": 0.5, "Epic": 2.0, "Ultra Rare": 7.5, "Super Rare": 90.0 }
-                }
-            },
-            "Carbon Fibre": {
-                "Regular": {
-                    "1": { "Super Rare": 2.5, "Rare": 97.5 },
-                    "2": { "Super Rare": 5.0, "Rare": 95.0 },
-                    "3": { "Super Rare": 10.0, "Rare": 90.0 },
-                    "4": { "Legendary": 0.5, "Epic": 2.75, "Ultra Rare": 7.5, "Super Rare": 89.25 },
-                    "5": { "Legendary": 2.5, "Epic": 17.75, "Ultra Rare": 79.75 }
-                },
-                "Not regular": {
-                    "1": { "Super Rare": 2.5, "Rare": 97.5 },
-                    "2": { "Super Rare": 5.0, "Rare": 95.0 },
-                    "3": { "Super Rare": 10.0, "Rare": 90.0 },
-                    "4": { "Legendary": 0.5, "Epic": 2.75, "Ultra Rare": 7.5, "Super Rare": 89.25 },
-                    "5": { "Legendary": 2.5, "Epic": 17.75, "Ultra Rare": 79.75 }
                 }
             },
             "Carbon Fiber": {
@@ -944,7 +923,7 @@
             lastAction = { type: actionType, data: dataPayload };
             const btn = document.getElementById('global-undo-btn');
             const label = document.getElementById('undo-label');
-            
+
             btn.disabled = false;
             btn.className = "bg-slate-800 hover:bg-slate-700 border border-emerald-600/60 text-emerald-400 font-medium text-xs px-3 py-1.5 rounded flex items-center space-x-1.5 cursor-pointer transition shadow-sm";
             label.textContent = `Undo: ${description}`;
@@ -954,7 +933,7 @@
             lastAction = null;
             const btn = document.getElementById('global-undo-btn');
             const label = document.getElementById('undo-label');
-            
+
             btn.disabled = true;
             btn.className = "bg-slate-800 border border-slate-700 text-slate-500 font-medium text-xs px-3 py-1.5 rounded flex items-center space-x-1.5 cursor-not-allowed transition";
             label.textContent = "Undo (Ready)";
@@ -966,15 +945,12 @@
             if (lastAction.type === 'SUBMIT_PACK') {
                 const idsToDelete = lastAction.data.map(row => row.id);
                 const { error } = await db.from('pulls').delete().in('id', idsToDelete);
-                
+
                 if (error) {
                     alert('Error undoing pack submission: ' + error.message);
                 } else {
                     cachedAllPulls = [];
                     loadPulls();
-                    if (!document.getElementById('tab-content-history').classList.contains('hidden')) {
-                        loadHistoryPulls();
-                    }
                     if (!document.getElementById('tab-content-filtered').classList.contains('hidden')) {
                         await fetchAllDatabasePulls();
                         loadFilteredStats();
@@ -989,15 +965,89 @@
                 } else {
                     cachedAllPulls = [];
                     loadPulls();
-                    if (!document.getElementById('tab-content-history').classList.contains('hidden')) {
-                        loadHistoryPulls();
-                    }
                     if (!document.getElementById('tab-content-filtered').classList.contains('hidden')) {
                         await fetchAllDatabasePulls();
                         loadFilteredStats();
                     }
                     clearLastAction();
                 }
+            }
+        }
+
+        // Collate Carbon Fibre -> Carbon Fiber in database and local cache
+        async function collateCarbonFiberInDb() {
+            const doneKey = 'carbon_fiber_collated_v1';
+            if (localStorage.getItem(doneKey) === 'true') return;
+
+            const { error } = await db
+                .from('pulls')
+                .update({ pack_type: 'Carbon Fiber' })
+                .ilike('pack_type', 'carbon fibre');
+
+            if (!error) {
+                localStorage.setItem(doneKey, 'true');
+                cachedAllPulls = [];
+            } else {
+                console.warn('Carbon Fiber collation notice:', error.message);
+            }
+        }
+
+        // Archive legacy pulls into pulls_legacy and remove from active pulls
+        async function archiveLegacyPulls() {
+            const btn = document.getElementById('archive-legacy-btn');
+            const { data: legacyRows, error: fetchErr } = await db
+                .from('pulls')
+                .select('*')
+                .eq('is_legacy', true);
+
+            if (fetchErr) {
+                alert('Error checking legacy pulls: ' + fetchErr.message);
+                return;
+            }
+
+            if (!legacyRows || legacyRows.length === 0) {
+                alert('No active legacy pulls found to archive.');
+                return;
+            }
+
+            if (!confirm(`Archive ${legacyRows.length} legacy pull rows into pulls_legacy and remove them from active pulls?`)) {
+                return;
+            }
+
+            btn.disabled = true;
+            btn.textContent = 'Archiving...';
+
+            try {
+                const { error: insertErr } = await db
+                    .from('pulls_legacy')
+                    .upsert(legacyRows, { onConflict: 'id' });
+
+                if (insertErr) {
+                    alert('Could not write to pulls_legacy table: ' + insertErr.message + '\n\nEnsure a pulls_legacy table exists in Supabase with the same columns as pulls.');
+                    return;
+                }
+
+                const ids = legacyRows.map(r => r.id);
+                const { error: deleteErr } = await db
+                    .from('pulls')
+                    .delete()
+                    .in('id', ids);
+
+                if (deleteErr) {
+                    alert('Archived to pulls_legacy, but failed to remove from pulls: ' + deleteErr.message);
+                    return;
+                }
+
+                cachedAllPulls = [];
+                loadPulls();
+                if (!document.getElementById('tab-content-analytics').classList.contains('hidden')) loadAnalyticsData();
+                if (!document.getElementById('tab-content-calendar').classList.contains('hidden')) loadCalendarData();
+                if (!document.getElementById('tab-content-filtered').classList.contains('hidden')) loadFilteredStatsSetup();
+
+                alert(`Archived ${legacyRows.length} legacy rows to pulls_legacy.`);
+            } finally {
+                btn.disabled = false;
+                btn.textContent = 'Archive Legacy';
             }
         }
 
@@ -1014,7 +1064,11 @@
             loadOptions() {
                 const saved = JSON.parse(localStorage.getItem(this.storageKey) || 'null');
                 let list = saved !== null ? saved : [...this.defaultOptions];
-                return this.sortOptions(list);
+                list = list.map(opt => canonicalPackType(opt)).filter(Boolean);
+                const unique = Array.from(new Set(list));
+                const sorted = this.sortOptions(unique);
+                localStorage.setItem(this.storageKey, JSON.stringify(sorted));
+                return sorted;
             }
 
             saveOptions() {
@@ -1026,7 +1080,7 @@
             }
 
             addOption(val) {
-                const trimmed = (val || '').trim();
+                const trimmed = canonicalPackType(val);
                 if (!trimmed) return;
                 if (!this.options.some(opt => opt.toLowerCase() === trimmed.toLowerCase())) {
                     this.options.push(trimmed);
@@ -1056,7 +1110,7 @@
                     addRow.textContent = `+ Add "${this.input.value.trim()}"`;
                     addRow.onmousedown = (e) => {
                         e.preventDefault();
-                        const val = this.input.value.trim();
+                        const val = canonicalPackType(this.input.value.trim());
                         this.addOption(val);
                         this.input.value = val;
                         this.close();
@@ -1117,9 +1171,8 @@
 
         let packTypeDropdown, obtainedDropdown, flavourDropdown;
 
-        // LOCKED TAB ORDER: Pack Logger -> Analytics & Statistics -> Calendar Heatmap -> Pack Search -> All Logs & History (end tab)
         function switchTab(tabName) {
-            ['logger', 'analytics', 'calendar', 'filtered', 'history'].forEach(t => {
+            ['logger', 'analytics', 'calendar', 'filtered'].forEach(t => {
                 const content = document.getElementById(`tab-content-${t}`);
                 const btn = document.getElementById(`tab-btn-${t}`);
                 if (t === tabName) {
@@ -1139,9 +1192,7 @@
                 }
             });
 
-            if (tabName === 'history') {
-                loadHistoryPulls();
-            } else if (tabName === 'analytics') {
+            if (tabName === 'analytics') {
                 loadAnalyticsData();
             } else if (tabName === 'calendar') {
                 loadCalendarData();
@@ -1149,19 +1200,6 @@
                 loadFilteredStatsSetup();
             } else {
                 loadPulls();
-            }
-        }
-
-        function toggleSort(column) {
-            if (currentSortColumn === column) {
-                currentSortAscending = !currentSortAscending;
-            } else {
-                currentSortColumn = column;
-                currentSortAscending = column !== 'date';
-            }
-
-            if (!document.getElementById('tab-content-history').classList.contains('hidden')) {
-                loadHistoryPulls();
             }
         }
 
@@ -1257,7 +1295,7 @@
                 const safeName = escapeJsInAttr(car.name);
                 const safeRarity = escapeJsInAttr(car.rarity);
                 return `
-                    <div onclick="selectCarForSlot(${slotIndex}, '${safeId}', '${safeName}', '${safeRarity}', ${car.rq})" 
+                    <div onclick="selectCarForSlot(${slotIndex}, '${safeId}', '${safeName}', '${safeRarity}', ${car.rq})"
                          class="p-2 hover:bg-slate-800 cursor-pointer text-xs flex justify-between items-center border-b border-slate-800 last:border-0">
                         <span class="text-slate-100 font-medium">${escapeHtmlText(car.name)}</span>
                         <span class="font-mono ${classes.text}">RQ ${car.rq} • ${escapeHtmlText(car.rarity)}</span>
@@ -1285,7 +1323,7 @@
 
         async function submitPack() {
             const date = document.getElementById('date-pulled').value;
-            const packType = document.getElementById('pack-type').value.trim();
+            const packType = canonicalPackType(document.getElementById('pack-type').value);
             const obtained = document.getElementById('obtained').value.trim();
             const regularPack = document.getElementById('regular-pack').value;
             let packSubtype = document.getElementById('pack-subtype').value.trim();
@@ -1295,6 +1333,7 @@
                 return;
             }
 
+            document.getElementById('pack-type').value = packType;
             packTypeDropdown.addOption(packType);
             obtainedDropdown.addOption(obtained);
 
@@ -1360,6 +1399,7 @@
             const { data, error } = await db
                 .from('pulls')
                 .select('*')
+                .or('is_legacy.is.null,is_legacy.eq.false')
                 .order('created_at', { ascending: false })
                 .order('slot_number', { ascending: true })
                 .limit(30);
@@ -1369,30 +1409,8 @@
                 tbody.innerHTML = '<tr><td colspan="9" class="p-4 text-center text-slate-500">No logged pulls found</td></tr>';
                 return;
             }
-            tbody.innerHTML = renderTableRows(data);
-        }
-
-        async function loadHistoryPulls() {
-            const query = document.getElementById('history-search-input').value.trim();
-            let dbQuery = db
-                .from('pulls')
-                .select('*')
-                .order(currentSortColumn, { ascending: currentSortAscending })
-                .order('pack_group_id', { ascending: true, nullsFirst: false })
-                .order('slot_number', { ascending: true })
-                .limit(200);
-
-            if (query) {
-                dbQuery = dbQuery.or(`car_name.ilike.%${query}%,pack_type.ilike.%${query}%,pack_subtype.ilike.%${query}%,obtained.ilike.%${query}%`);
-            }
-
-            const { data, error } = await dbQuery;
-            const tbody = document.getElementById('history-table-body');
-            if (error || !data || data.length === 0) {
-                tbody.innerHTML = '<tr><td colspan="9" class="p-4 text-center text-slate-500">No matching pulls found</td></tr>';
-                return;
-            }
-            tbody.innerHTML = renderTableRows(data);
+            const normalised = data.map(r => ({ ...r, pack_type: canonicalPackType(r.pack_type) }));
+            tbody.innerHTML = renderTableRows(normalised);
         }
 
         async function fetchAllDatabaseCars() {
@@ -1434,7 +1452,11 @@
             while (fetchMore) {
                 const start = page * pageSize;
                 const end = start + pageSize - 1;
-                const { data, error } = await db.from('pulls').select('*').range(start, end);
+                const { data, error } = await db
+                    .from('pulls')
+                    .select('*')
+                    .or('is_legacy.is.null,is_legacy.eq.false')
+                    .range(start, end);
 
                 if (error) {
                     alert('Error loading data: ' + error.message);
@@ -1444,7 +1466,7 @@
                 if (!data || data.length === 0) {
                     fetchMore = false;
                 } else {
-                    allData = allData.concat(data);
+                    allData = allData.concat(data.map(r => ({ ...r, pack_type: canonicalPackType(r.pack_type) })));
                     if (data.length < pageSize) {
                         fetchMore = false;
                     }
@@ -1454,6 +1476,69 @@
             }
             cachedAllPulls = allData;
             return allData;
+        }
+
+        // Compute expected counts for a set of pulls grouped by pack
+        function computeExpectedCountsForPulls(pullsList) {
+            const expectedCounts = { "Legendary": 0, "Epic": 0, "Ultra Rare": 0, "Super Rare": 0, "Rare": 0, "Uncommon": 0, "Common": 0 };
+            const groups = {};
+            pullsList.forEach(pull => {
+                const gid = pull.pack_group_id || pull.id;
+                if (!groups[gid]) groups[gid] = [];
+                groups[gid].push(pull);
+            });
+
+            Object.values(groups).forEach(groupPulls => {
+                const totalInBundle = groupPulls.length;
+                const sample = groupPulls[0];
+                const packType = canonicalPackType(sample.pack_type);
+                const rawSubtype = sample.pack_subtype ? sample.pack_subtype.trim().toLowerCase() : '';
+                const isRegular = (rawSubtype === 'regular' || rawSubtype === '');
+                const subtypeKey = isRegular ? 'Regular' : 'Not regular';
+
+                if (PACK_ODDS_DATA[packType]) {
+                    const packVariant = PACK_ODDS_DATA[packType][subtypeKey] || PACK_ODDS_DATA[packType]['Regular'];
+                    if (packVariant) {
+                        const totalVariantSlots = Object.keys(packVariant).length || 5;
+                        groupPulls.forEach(pull => {
+                            const slotNum = pull.slot_number || 1;
+                            let mappedSlot;
+                            if (totalVariantSlots === 1) {
+                                mappedSlot = 1;
+                            } else {
+                                mappedSlot = Math.floor(((slotNum - 1) * 5) / totalInBundle) + 1;
+                                if (mappedSlot > 5) mappedSlot = 5;
+                                if (mappedSlot < 1) mappedSlot = 1;
+                            }
+                            const slotData = packVariant[mappedSlot] || packVariant[String(mappedSlot)] || packVariant[1];
+                            if (slotData) {
+                                for (const [rarity, pct] of Object.entries(slotData)) {
+                                    expectedCounts[rarity] = (expectedCounts[rarity] || 0) + (pct / 100);
+                                }
+                            }
+                        });
+                    }
+                }
+            });
+
+            return expectedCounts;
+        }
+
+        function calcHighRarityLuck(pullsList) {
+            let actualHigh = 0;
+            pullsList.forEach(p => {
+                if (["Legendary", "Epic", "Ultra Rare"].includes(p.car_rarity)) actualHigh++;
+            });
+            const exp = computeExpectedCountsForPulls(pullsList);
+            const expectedHigh = (exp["Legendary"] || 0) + (exp["Epic"] || 0) + (exp["Ultra Rare"] || 0);
+            if (expectedHigh <= 0) {
+                return { pct: null, actualHigh, expectedHigh };
+            }
+            return {
+                pct: (actualHigh / expectedHigh) * 100,
+                actualHigh,
+                expectedHigh
+            };
         }
 
         function renderAnalyticsTopCards() {
@@ -1491,15 +1576,209 @@
             }).join('');
         }
 
+        function renderLuckTimelineCanvas(pulls) {
+            const canvas = document.getElementById('luckTimelineCanvas');
+            const tooltip = document.getElementById('luckChartTooltip');
+            const summaryEl = document.getElementById('luck-timeline-summary');
+            if (!canvas) return;
+
+            const ctx = canvas.getContext('2d');
+            const dpr = window.devicePixelRatio || 1;
+            const rect = canvas.getBoundingClientRect();
+            canvas.width = rect.width * dpr;
+            canvas.height = rect.height * dpr;
+            ctx.scale(dpr, dpr);
+
+            const width = rect.width;
+            const height = rect.height;
+            ctx.clearRect(0, 0, width, height);
+
+            const padding = { left: 48, right: 18, top: 16, bottom: 24 };
+            const plotW = Math.max(10, width - padding.left - padding.right);
+            const plotH = Math.max(10, height - padding.top - padding.bottom);
+
+            // Group into chronological packs
+            const groupsMap = {};
+            pulls.forEach(p => {
+                const gid = p.pack_group_id || p.id;
+                if (!groupsMap[gid]) {
+                    groupsMap[gid] = {
+                        gid,
+                        date: p.date || '',
+                        created_at: p.created_at || '',
+                        pulls: []
+                    };
+                }
+                groupsMap[gid].pulls.push(p);
+            });
+
+            const orderedPacks = Object.values(groupsMap).sort((a, b) => {
+                const dc = (a.date || '').localeCompare(b.date || '');
+                if (dc !== 0) return dc;
+                return String(a.created_at || '').localeCompare(String(b.created_at || ''));
+            });
+
+            const points = [];
+            let cumActualHigh = 0;
+            let cumExpectedHigh = 0;
+
+            orderedPacks.forEach((grp, idx) => {
+                const exp = computeExpectedCountsForPulls(grp.pulls);
+                const packExpHigh = (exp["Legendary"] || 0) + (exp["Epic"] || 0) + (exp["Ultra Rare"] || 0);
+                const packActHigh = grp.pulls.filter(p => ["Legendary", "Epic", "Ultra Rare"].includes(p.car_rarity)).length;
+
+                cumActualHigh += packActHigh;
+                cumExpectedHigh += packExpHigh;
+
+                if (cumExpectedHigh > 0) {
+                    points.push({
+                        index: idx + 1,
+                        date: grp.date,
+                        luck: (cumActualHigh / cumExpectedHigh) * 100,
+                        actualHigh: cumActualHigh,
+                        expectedHigh: cumExpectedHigh
+                    });
+                }
+            });
+
+            if (points.length === 0) {
+                if (summaryEl) summaryEl.textContent = '';
+                ctx.fillStyle = '#94a3b8';
+                ctx.font = '11px sans-serif';
+                ctx.textAlign = 'center';
+                ctx.fillText('Not enough pack data with high-rarity odds to plot luck over time.', padding.left + plotW / 2, padding.top + plotH / 2);
+                return;
+            }
+
+            // Sample up to 160 points evenly if large dataset for smooth rendering & hover
+            const maxPts = 160;
+            const plotPoints = points.length > maxPts
+                ? points.filter((_, i) => i % Math.ceil(points.length / maxPts) === 0 || i === points.length - 1)
+                : points;
+
+            const latest = points[points.length - 1];
+            if (summaryEl) {
+                summaryEl.textContent = `Latest: ${latest.luck.toFixed(1)}% (${latest.actualHigh} actual vs ${latest.expectedHigh.toFixed(1)} expected)`;
+            }
+
+            const vals = plotPoints.map(p => p.luck);
+            const minVal = Math.max(0, Math.floor((Math.min(...vals, 100) - 10) / 25) * 25);
+            const maxVal = Math.max(150, Math.ceil((Math.max(...vals, 100) + 10) / 25) * 25);
+            const span = Math.max(25, maxVal - minVal);
+
+            const toY = v => padding.top + plotH - ((v - minVal) / span) * plotH;
+            const toX = i => plotPoints.length === 1
+                ? padding.left + plotW / 2
+                : padding.left + (i / (plotPoints.length - 1)) * plotW;
+
+            // Grid lines
+            ctx.font = '9px monospace';
+            ctx.textAlign = 'right';
+            const ticks = 4;
+            for (let t = 0; t <= ticks; t++) {
+                const v = minVal + (span * t) / ticks;
+                const y = toY(v);
+                ctx.strokeStyle = '#1e293b';
+                ctx.setLineDash([]);
+                ctx.lineWidth = 1;
+                ctx.beginPath();
+                ctx.moveTo(padding.left, y);
+                ctx.lineTo(width - padding.right, y);
+                ctx.stroke();
+
+                ctx.fillStyle = '#64748b';
+                ctx.fillText(`${Math.round(v)}%`, padding.left - 6, y + 3);
+            }
+
+            // 100% baseline line
+            if (100 >= minVal && 100 <= maxVal) {
+                const baseY = toY(100);
+                ctx.strokeStyle = 'rgba(148, 163, 184, 0.55)';
+                ctx.setLineDash([4, 4]);
+                ctx.lineWidth = 1;
+                ctx.beginPath();
+                ctx.moveTo(padding.left, baseY);
+                ctx.lineTo(width - padding.right, baseY);
+                ctx.stroke();
+                ctx.setLineDash([]);
+            }
+
+            // Line path
+            ctx.strokeStyle = latest.luck >= 100 ? '#34d399' : '#fbbf24';
+            ctx.lineWidth = 2;
+            ctx.setLineDash([]);
+            ctx.beginPath();
+            plotPoints.forEach((pt, i) => {
+                const x = toX(i);
+                const y = toY(pt.luck);
+                if (i === 0) ctx.moveTo(x, y);
+                else ctx.lineTo(x, y);
+            });
+            ctx.stroke();
+
+            // X-axis start & end date labels
+            ctx.fillStyle = '#64748b';
+            ctx.font = '9px monospace';
+            ctx.textAlign = 'left';
+            ctx.fillText(formatDisplayDate(plotPoints[0].date), padding.left, height - 6);
+            ctx.textAlign = 'right';
+            ctx.fillText(formatDisplayDate(plotPoints[plotPoints.length - 1].date), width - padding.right, height - 6);
+
+            const hitNodes = plotPoints.map((pt, i) => ({
+                x: toX(i),
+                y: toY(pt.luck),
+                ...pt
+            }));
+
+            canvas.onmousemove = function(e) {
+                if (!tooltip) return;
+                const r = canvas.getBoundingClientRect();
+                const mx = e.clientX - r.left;
+                const my = e.clientY - r.top;
+
+                let nearest = null;
+                let bestDist = 18;
+                hitNodes.forEach(n => {
+                    const d = Math.hypot(mx - n.x, my - n.y);
+                    if (d < bestDist) {
+                        bestDist = d;
+                        nearest = n;
+                    }
+                });
+
+                if (nearest) {
+                    tooltip.innerHTML = `
+                        <div class="font-bold text-slate-200">Pack #${nearest.index} (${formatDisplayDate(nearest.date)})</div>
+                        <div class="text-emerald-400 font-bold">Luck: ${nearest.luck.toFixed(1)}%</div>
+                        <div class="text-slate-400">High-Rarity: ${nearest.actualHigh} / ${nearest.expectedHigh.toFixed(1)}</div>
+                    `;
+                    tooltip.classList.remove('hidden');
+                    let lx = nearest.x - tooltip.offsetWidth / 2;
+                    let ly = nearest.y - tooltip.offsetHeight - 8;
+                    if (lx < 4) lx = 4;
+                    if (lx + tooltip.offsetWidth > r.width - 4) lx = r.width - tooltip.offsetWidth - 4;
+                    if (ly < 4) ly = nearest.y + 8;
+                    tooltip.style.left = `${lx}px`;
+                    tooltip.style.top = `${ly}px`;
+                } else {
+                    tooltip.classList.add('hidden');
+                }
+            };
+
+            canvas.onmouseleave = function() {
+                if (tooltip) tooltip.classList.add('hidden');
+            };
+        }
+
         async function loadAnalyticsData() {
             const tbody = document.getElementById('analytics-table-body');
-            tbody.innerHTML = '<tr><td colspan="5" class="p-4 text-center text-slate-500">Fetching all records from database...</td></tr>';
+            tbody.innerHTML = '<tr><td colspan="6" class="p-4 text-center text-slate-500">Fetching active records from database...</td></tr>';
 
             const allData = await fetchAllDatabasePulls();
 
             if (allData.length === 0) {
                 cachedAnalyticsCarCounts = [];
-                tbody.innerHTML = '<tr><td colspan="5" class="p-4 text-center text-slate-500">No data available for analytics yet</td></tr>';
+                tbody.innerHTML = '<tr><td colspan="6" class="p-4 text-center text-slate-500">No data available for analytics yet</td></tr>';
                 document.getElementById('stat-total-cards').textContent = '0';
                 document.getElementById('stat-packs-opened').textContent = '0';
                 document.getElementById('stat-packs-subtitle').textContent = 'Packs opened';
@@ -1508,37 +1787,23 @@
                 document.getElementById('stat-luck-factor').textContent = '100.0%';
                 document.getElementById('rarity-bars-container').innerHTML = '<div class="text-xs text-slate-500 text-center py-4">No data</div>';
                 document.getElementById('top-cards-table-body').innerHTML = '<tr><td colspan="5" class="p-4 text-center text-slate-500">No data</td></tr>';
+                renderLuckTimelineCanvas([]);
                 return;
             }
 
-            const dataToAnalyze = allData.filter(d => !d.is_legacy);
+            const totalCards = allData.length;
 
-            if (dataToAnalyze.length === 0) {
-                cachedAnalyticsCarCounts = [];
-                tbody.innerHTML = '<tr><td colspan="5" class="p-4 text-center text-slate-500">No new pack logs found (legacy records excluded)</td></tr>';
-                document.getElementById('stat-total-cards').textContent = '0';
-                document.getElementById('stat-packs-opened').textContent = '0';
-                document.getElementById('stat-this-week').textContent = '0';
-                document.getElementById('stat-best-pull').innerHTML = '<div class="text-slate-500 text-xs">None</div>';
-                document.getElementById('stat-luck-factor').textContent = '100.0%';
-                return;
-            }
-
-            const totalCards = dataToAnalyze.length;
-            
             const packGroups = {};
-            dataToAnalyze.forEach(pull => {
+            allData.forEach(pull => {
                 const groupId = pull.pack_group_id || pull.id;
-                if (!packGroups[groupId]) {
-                    packGroups[groupId] = [];
-                }
+                if (!packGroups[groupId]) packGroups[groupId] = [];
                 packGroups[groupId].push(pull);
             });
 
             const uniquePacks = Object.keys(packGroups).length;
 
             let earliestDate = null;
-            dataToAnalyze.forEach(p => {
+            allData.forEach(p => {
                 if (p.date && (!earliestDate || p.date < earliestDate)) {
                     earliestDate = p.date;
                 }
@@ -1555,7 +1820,7 @@
             });
 
             const rarityRank = { "Legendary": 4, "Epic": 3, "Ultra Rare": 2, "Super Rare": 1, "Rare": 0, "Uncommon": 0, "Common": 0 };
-            const sortedByBest = [...dataToAnalyze].sort((a, b) => {
+            const sortedByBest = [...allData].sort((a, b) => {
                 const scoreA = ((a.car_rq || 0) * 10) + (rarityRank[a.car_rarity] || 0);
                 const scoreB = ((b.car_rq || 0) * 10) + (rarityRank[b.car_rarity] || 0);
                 return scoreB - scoreA;
@@ -1586,7 +1851,7 @@
             document.getElementById('stat-packs-subtitle').textContent = earliestDate ? `since ${formatDisplayDate(earliestDate)}` : 'Packs opened';
             document.getElementById('stat-this-week').textContent = packsThisWeek;
 
-            // Compact Top 10 Most Packed Cards (using latest RQ & rarity from cars table)
+            // Top 10 Most Packed Cards
             const allCars = await fetchAllDatabaseCars();
             const carsById = {};
             const carsByName = {};
@@ -1599,7 +1864,7 @@
             });
 
             const carCountsMap = {};
-            dataToAnalyze.forEach(p => {
+            allData.forEach(p => {
                 const rawName = (p.car_name || 'Unknown').trim();
                 const normalizedName = rawName.replace(/\s*\([^)]*\)/g, '').trim().toLowerCase();
                 const displayName = rawName.replace(/\s*\([^)]*\)/g, '').trim();
@@ -1627,54 +1892,17 @@
             cachedAnalyticsCarCounts = Object.values(carCountsMap);
             renderAnalyticsTopCards();
 
-            // Render Grouped Bar Chart RQ Analytics Widget
-            renderRqAnalyticsCanvas(dataToAnalyze);
+            // Render charts
+            renderLuckTimelineCanvas(allData);
+            renderRqAnalyticsCanvas(allData);
 
             const actualCounts = { "Legendary": 0, "Epic": 0, "Ultra Rare": 0, "Super Rare": 0, "Rare": 0, "Uncommon": 0, "Common": 0 };
-            dataToAnalyze.forEach(pull => {
+            allData.forEach(pull => {
                 const r = pull.car_rarity;
                 if (actualCounts[r] !== undefined) actualCounts[r]++;
             });
 
-            const expectedCounts = { "Legendary": 0, "Epic": 0, "Ultra Rare": 0, "Super Rare": 0, "Rare": 0, "Uncommon": 0, "Common": 0 };
-
-            Object.values(packGroups).forEach(groupPulls => {
-                const totalInBundle = groupPulls.length;
-                const sample = groupPulls[0];
-                const packType = sample.pack_type ? sample.pack_type.trim() : '';
-                const rawSubtype = sample.pack_subtype ? sample.pack_subtype.trim().toLowerCase() : '';
-                const isRegular = (rawSubtype === 'regular' || rawSubtype === '');
-                const subtypeKey = isRegular ? 'Regular' : 'Not regular';
-
-                if (PACK_ODDS_DATA[packType]) {
-                    const packVariant = PACK_ODDS_DATA[packType][subtypeKey] || PACK_ODDS_DATA[packType]['Regular'];
-                    
-                    if (packVariant) {
-                        const totalVariantSlots = Object.keys(packVariant).length || 5;
-
-                        groupPulls.forEach(pull => {
-                            let slotNum = pull.slot_number || 1;
-                            
-                            let mappedSlot;
-                            if (totalVariantSlots === 1) {
-                                mappedSlot = 1;
-                            } else {
-                                mappedSlot = Math.floor(((slotNum - 1) * 5) / totalInBundle) + 1;
-                                if (mappedSlot > 5) mappedSlot = 5;
-                                if (mappedSlot < 1) mappedSlot = 1;
-                            }
-
-                            const slotData = packVariant[mappedSlot] || packVariant[String(mappedSlot)] || packVariant[1];
-                            if (slotData) {
-                                for (const [rarity, pct] of Object.entries(slotData)) {
-                                    expectedCounts[rarity] = (expectedCounts[rarity] || 0) + (pct / 100);
-                                }
-                            }
-                        });
-                    }
-                }
-            });
-
+            const expectedCounts = computeExpectedCountsForPulls(allData);
             const rarities = ["Legendary", "Epic", "Ultra Rare", "Super Rare", "Rare", "Uncommon", "Common"];
 
             let globalMax = 1;
@@ -1729,7 +1957,8 @@
                         <td class="py-3 px-3 font-medium ${cfg.text}">${rarity}</td>
                         <td class="py-3 px-3 text-right font-mono">${actual}</td>
                         <td class="py-3 px-3 text-right font-mono">${actualPct}%</td>
-                        <td class="py-3 px-3 text-right font-mono text-slate-400">${expectedPct}% (${expected.toFixed(1)})</td>
+                        <td class="py-3 px-3 text-right font-mono text-slate-400">${expected.toFixed(1)}</td>
+                        <td class="py-3 px-3 text-right font-mono text-slate-400">${expectedPct}%</td>
                         <td class="py-3 px-3 text-right font-mono ${varColor}">${variance > 0 ? '+' : ''}${variance}%</td>
                     </tr>
                 `;
@@ -1765,7 +1994,7 @@
             const ctx = canvas.getContext('2d');
             const dpr = window.devicePixelRatio || 1;
             const rect = canvas.getBoundingClientRect();
-            
+
             canvas.width = rect.width * dpr;
             canvas.height = rect.height * dpr;
             ctx.scale(dpr, dpr);
@@ -1780,8 +2009,8 @@
             const plotHeight = height - padding.top - padding.bottom;
 
             const PACK_ORDER = [
-                "Plastic", "Steel", "Aluminium", "Racing Pack", "Ceramic Lite", 
-                "Ceramic", "Carbon Fibre", "Super Carbon", "Platinum", 
+                "Plastic", "Steel", "Aluminium", "Racing Pack", "Ceramic Lite",
+                "Ceramic", "Carbon Fiber", "Super Carbon", "Platinum",
                 "Titanium", "Sapphire", "Diamond", "Black Diamond"
             ];
 
@@ -1791,8 +2020,7 @@
             });
 
             pulls.forEach(p => {
-                let pt = (p.pack_type || '').trim();
-                if (pt.toLowerCase() === 'carbon fiber') pt = 'Carbon Fibre';
+                const pt = canonicalPackType(p.pack_type);
                 if (packStats[pt]) {
                     const rq = p.car_rq || 0;
                     packStats[pt].totalRqSum += rq;
@@ -1803,8 +2031,7 @@
 
             const packGroups = {};
             pulls.forEach(p => {
-                let pt = (p.pack_type || '').trim();
-                if (pt.toLowerCase() === 'carbon fiber') pt = 'Carbon Fibre';
+                const pt = canonicalPackType(p.pack_type);
                 const groupId = p.pack_group_id || p.id;
                 if (!packGroups[groupId]) packGroups[groupId] = { pt: pt, max: 0 };
                 const rq = p.car_rq || 0;
@@ -1813,7 +2040,7 @@
 
             const packGroupPeaks = {};
             const packOpenedCounts = {};
-            PACK_ORDER.forEach(pt => { 
+            PACK_ORDER.forEach(pt => {
                 packGroupPeaks[pt] = [];
                 packOpenedCounts[pt] = 0;
             });
@@ -1844,7 +2071,7 @@
 
             for (let rq = 0; rq <= 100; rq += 10) {
                 const y = padding.top + plotHeight - (rq / maxRqLimit) * plotHeight;
-                
+
                 if (thresholdRqSet.has(rq)) {
                     const threshold = rarityThresholds.find(t => t.rq === rq);
                     ctx.strokeStyle = threshold ? threshold.color : '#334155';
@@ -1864,15 +2091,6 @@
                 ctx.fillText(rq, padding.left - 6, y + 3);
             }
 
-            const epicY = padding.top + plotHeight - (65 / maxRqLimit) * plotHeight;
-            ctx.strokeStyle = 'rgba(192, 132, 252, 0.45)';
-            ctx.setLineDash([4, 4]);
-            ctx.beginPath();
-            ctx.moveTo(padding.left, epicY);
-            ctx.lineTo(width - padding.right, epicY);
-            ctx.stroke();
-            ctx.setLineDash([]);
-
             if (activePacks.length === 0) {
                 ctx.fillStyle = '#94a3b8';
                 ctx.font = '11px sans-serif';
@@ -1891,7 +2109,7 @@
             activePacks.forEach((pt, i) => {
                 const stats = packStats[pt];
                 const avgTotal = stats.cardCount > 0 ? (stats.totalRqSum / stats.cardCount).toFixed(1) : 0;
-                
+
                 const peaks = packGroupPeaks[pt];
                 const avgPeak = peaks.length > 0 ? (peaks.reduce((a, b) => a + b, 0) / peaks.length).toFixed(1) : 0;
                 const maxVal = stats.maxRq;
@@ -1926,9 +2144,9 @@
 
             canvas.onmousemove = function(e) {
                 if (!tooltip) return;
-                const rect = canvas.getBoundingClientRect();
-                const mouseX = e.clientX - rect.left;
-                const mouseY = e.clientY - rect.top;
+                const r = canvas.getBoundingClientRect();
+                const mouseX = e.clientX - r.left;
+                const mouseY = e.clientY - r.top;
 
                 let foundBar = null;
                 for (const b of interactiveBars) {
@@ -1950,7 +2168,7 @@
                     let topPos = foundBar.y - 32;
 
                     if (leftPos < 0) leftPos = 4;
-                    if (leftPos + tooltipWidth > rect.width) leftPos = rect.width - tooltipWidth - 4;
+                    if (leftPos + tooltipWidth > r.width) leftPos = r.width - tooltipWidth - 4;
                     if (topPos < 0) topPos = foundBar.y + 10;
 
                     tooltip.style.left = `${leftPos}px`;
@@ -2021,8 +2239,6 @@
             const container = document.getElementById('calendar-display-container');
             container.innerHTML = '';
 
-            const dataToAnalyze = cachedAllPulls.filter(d => !d.is_legacy);
-
             const rarityOrder = ["Legendary", "Epic", "Ultra Rare", "Super Rare", "Rare", "Uncommon", "Common"];
             const activeFilters = {};
             rarityOrder.forEach(r => {
@@ -2030,11 +2246,19 @@
                 activeFilters[r] = chk ? chk.checked : true;
             });
 
+            // All active pulls by date for accurate pack-level luck calculation
+            const allDayPullsMap = {};
+            cachedAllPulls.forEach(p => {
+                if (!p.date) return;
+                if (!allDayPullsMap[p.date]) allDayPullsMap[p.date] = [];
+                allDayPullsMap[p.date].push(p);
+            });
+
+            // Filtered pulls by date for heatmap display
             const dayPullsMap = {};
-            dataToAnalyze.forEach(p => {
+            cachedAllPulls.forEach(p => {
                 if (!p.date) return;
                 if (activeFilters[p.car_rarity] === false) return;
-
                 if (!dayPullsMap[p.date]) dayPullsMap[p.date] = [];
                 dayPullsMap[p.date].push(p);
             });
@@ -2052,7 +2276,37 @@
 
             const monthNames = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
 
-            renderSelectedDayPanel(dayPullsMap[selectedCalendarDate] || [], selectedCalendarDate);
+            // Period Luck Factor in header
+            const periodLuckEl = document.getElementById('calendar-period-luck');
+            if (calendarViewMode === 'month') {
+                const prefix = `${currentCalendarYear}-${String(currentCalendarMonth + 1).padStart(2, '0')}`;
+                const monthPulls = cachedAllPulls.filter(p => (p.date || '').startsWith(prefix));
+                const luckRes = calcHighRarityLuck(monthPulls);
+                if (luckRes.pct === null) {
+                    periodLuckEl.textContent = `${monthNames[currentCalendarMonth].slice(0, 3)} Luck: —`;
+                    periodLuckEl.className = "bg-slate-900 border border-slate-700 px-3 py-1.5 rounded text-xs font-mono text-slate-400";
+                } else {
+                    periodLuckEl.textContent = `${monthNames[currentCalendarMonth].slice(0, 3)} Luck: ${luckRes.pct.toFixed(1)}%`;
+                    periodLuckEl.className = `bg-slate-900 border border-slate-700 px-3 py-1.5 rounded text-xs font-mono font-bold ${luckRes.pct >= 100 ? 'text-emerald-400' : 'text-amber-400'}`;
+                }
+            } else {
+                const yrPrefix = `${currentCalendarYear}-`;
+                const yrPulls = cachedAllPulls.filter(p => (p.date || '').startsWith(yrPrefix));
+                const luckRes = calcHighRarityLuck(yrPulls);
+                if (luckRes.pct === null) {
+                    periodLuckEl.textContent = `${currentCalendarYear} Luck: —`;
+                    periodLuckEl.className = "bg-slate-900 border border-slate-700 px-3 py-1.5 rounded text-xs font-mono text-slate-400";
+                } else {
+                    periodLuckEl.textContent = `${currentCalendarYear} Luck: ${luckRes.pct.toFixed(1)}%`;
+                    periodLuckEl.className = `bg-slate-900 border border-slate-700 px-3 py-1.5 rounded text-xs font-mono font-bold ${luckRes.pct >= 100 ? 'text-emerald-400' : 'text-amber-400'}`;
+                }
+            }
+
+            renderSelectedDayPanel(
+                dayPullsMap[selectedCalendarDate] || [],
+                allDayPullsMap[selectedCalendarDate] || [],
+                selectedCalendarDate
+            );
 
             if (calendarViewMode === 'month') {
                 document.getElementById('calendar-month-label').textContent = `${monthNames[currentCalendarMonth]} ${currentCalendarYear}`;
@@ -2086,6 +2340,7 @@
                     const dateStr = `${currentCalendarYear}-${mm}-${dd}`;
 
                     const dayPulls = dayPullsMap[dateStr] || [];
+                    const dayLuck = calcHighRarityLuck(allDayPullsMap[dateStr] || []);
                     const cell = document.createElement('div');
 
                     const isSelected = (dateStr === selectedCalendarDate);
@@ -2104,6 +2359,7 @@
 
                         const colorClass = rarityBgColors[bestPull.car_rarity] || rarityBgColors["Common"];
                         const rqCfg = getRarityClass(bestPull.car_rarity);
+                        const luckTag = dayLuck.pct !== null ? `<span class="text-[8px] text-slate-300/90">${Math.round(dayLuck.pct)}%</span>` : '';
                         cell.className = `h-14 rounded border p-1 flex flex-col justify-between text-[10px] font-mono cursor-pointer transition hover:scale-105 shadow-sm ${colorClass} ${selectedRing}`;
 
                         cell.innerHTML = `
@@ -2111,8 +2367,9 @@
                                 <span>${day}</span>
                                 <span class="text-[9px] font-mono font-bold px-1.5 py-0.2 rounded bg-slate-950/75 ${rqCfg.text} border border-slate-700/80">RQ ${bestPull.car_rq}</span>
                             </div>
-                            <div class="truncate text-[9px] font-semibold" title="${escapeHtmlText(bestPull.car_name)}">
-                                ${escapeHtmlText(bestPull.car_name)}
+                            <div class="flex justify-between items-center gap-1">
+                                <span class="truncate text-[9px] font-semibold" title="${escapeHtmlText(bestPull.car_name)}">${escapeHtmlText(bestPull.car_name)}</span>
+                                ${luckTag}
                             </div>
                         `;
                     }
@@ -2189,15 +2446,25 @@
             }
         }
 
-        function renderSelectedDayPanel(dayPulls, dateStr) {
+        function renderSelectedDayPanel(filteredDayPulls, allDayPulls, dateStr) {
             document.getElementById('selected-day-title').textContent = formatDisplayDate(dateStr);
-            document.getElementById('selected-day-sub').textContent = `${dayPulls.length} ${dayPulls.length === 1 ? 'car' : 'cars'} packed`;
+            document.getElementById('selected-day-sub').textContent = `${filteredDayPulls.length} ${filteredDayPulls.length === 1 ? 'car' : 'cars'} shown`;
 
             const badgeEl = document.getElementById('selected-day-badge');
             const pillsContainer = document.getElementById('selected-day-pills');
             const cardsContainer = document.getElementById('selected-day-cards-list');
+            const luckValEl = document.getElementById('selected-day-luck-value');
 
-            if (dayPulls.length === 0) {
+            const dayLuck = calcHighRarityLuck(allDayPulls);
+            if (dayLuck.pct === null) {
+                luckValEl.textContent = '— (0.0 exp)';
+                luckValEl.className = 'font-bold text-slate-400';
+            } else {
+                luckValEl.textContent = `${dayLuck.pct.toFixed(1)}% (${dayLuck.actualHigh}/${dayLuck.expectedHigh.toFixed(1)})`;
+                luckValEl.className = `font-bold ${dayLuck.pct >= 100 ? 'text-emerald-400' : 'text-amber-400'}`;
+            }
+
+            if (filteredDayPulls.length === 0) {
                 badgeEl.textContent = "No Pulls";
                 badgeEl.className = "px-2 py-0.5 rounded text-xs font-mono bg-slate-800 text-slate-400 border border-slate-700";
                 pillsContainer.innerHTML = '';
@@ -2218,7 +2485,7 @@
 
             let highestRarity = "Common";
             const counts = {};
-            dayPulls.forEach(p => {
+            filteredDayPulls.forEach(p => {
                 counts[p.car_rarity] = (counts[p.car_rarity] || 0) + 1;
             });
 
@@ -2240,7 +2507,7 @@
                 </span>
             `).join('');
 
-            const sortedPulls = [...dayPulls].sort((a, b) => (b.car_rq || 0) - (a.car_rq || 0));
+            const sortedPulls = [...filteredDayPulls].sort((a, b) => (b.car_rq || 0) - (a.car_rq || 0));
 
             cardsContainer.innerHTML = sortedPulls.map(pull => {
                 const cfg = getRarityClass(pull.car_rarity);
@@ -2250,7 +2517,7 @@
                         <div class="min-w-0 flex-1 space-y-0.5">
                             <div class="text-xs font-medium text-slate-100 truncate" title="${escapeHtmlText(pull.car_name)}">${escapeHtmlText(pull.car_name)}</div>
                             <div class="text-[10px] text-slate-400 font-mono flex items-center gap-2">
-                                <span>${escapeHtmlText(pull.pack_type || 'Pack')}</span>
+                                <span>${escapeHtmlText(canonicalPackType(pull.pack_type) || 'Pack')}</span>
                                 ${slotText}
                             </div>
                         </div>
@@ -2280,15 +2547,14 @@
         }
 
         function updateFilteredFlavourOptions() {
-            const dataToAnalyze = cachedAllPulls.filter(d => !d.is_legacy);
             const selectedPackType = document.getElementById('filter-pack-type').value;
             const selectedRegular = document.getElementById('filter-regular-type').value;
             const flavourSelect = document.getElementById('filter-flavour');
             const currentFlavourVal = flavourSelect.value;
 
             const flavoursSet = new Set();
-            dataToAnalyze.forEach(p => {
-                if (selectedPackType !== 'ALL' && (p.pack_type || '').trim() !== selectedPackType) return;
+            cachedAllPulls.forEach(p => {
+                if (selectedPackType !== 'ALL' && canonicalPackType(p.pack_type) !== selectedPackType) return;
                 const rawSub = (p.pack_subtype || '').trim();
                 const isReg = (rawSub.toLowerCase() === 'regular' || rawSub === '');
                 if (selectedRegular === 'REGULAR' && !isReg) return;
@@ -2314,18 +2580,18 @@
 
         async function loadFilteredStatsSetup() {
             const allData = cachedAllPulls.length > 0 ? cachedAllPulls : await fetchAllDatabasePulls();
-            const dataToAnalyze = allData.filter(d => !d.is_legacy);
-            
+
             const packTypesSet = new Set();
             const obtainedSet = new Set();
 
-            dataToAnalyze.forEach(p => {
-                if (p.pack_type) packTypesSet.add(p.pack_type.trim());
+            allData.forEach(p => {
+                const pt = canonicalPackType(p.pack_type);
+                if (pt) packTypesSet.add(pt);
                 if (p.obtained) obtainedSet.add(p.obtained.trim());
             });
 
             const packSelect = document.getElementById('filter-pack-type');
-            const currentPackVal = packSelect.value;
+            const currentPackVal = canonicalPackType(packSelect.value) || 'ALL';
             packSelect.innerHTML = '<option value="ALL">All Pack Types</option>';
             Array.from(packTypesSet).sort().forEach(pt => {
                 const opt = document.createElement('option');
@@ -2425,7 +2691,7 @@
                         const cfg = getRarityClass(pull.car_rarity);
                         const safeId = escapeJsInAttr(pull.id);
                         const safeDate = escapeJsInAttr(pull.date);
-                        const safeType = escapeJsInAttr(pull.pack_type);
+                        const safeType = escapeJsInAttr(canonicalPackType(pull.pack_type));
                         const safeObtained = escapeJsInAttr(pull.obtained);
                         const safeSubtype = escapeJsInAttr(pull.pack_subtype);
                         const safeName = escapeJsInAttr(pull.car_name);
@@ -2454,7 +2720,7 @@
                                 <div class="flex flex-wrap items-center gap-2 text-xs">
                                     <span class="font-mono text-slate-400">${formatDisplayDate(sample.date)}</span>
                                     <span class="text-slate-600">•</span>
-                                    <span class="font-bold text-slate-100">${escapeHtmlText(sample.pack_type || '-')}</span>
+                                    <span class="font-bold text-slate-100">${escapeHtmlText(canonicalPackType(sample.pack_type) || '-')}</span>
                                     <span class="px-2 py-0.5 rounded bg-slate-800 border border-slate-700 text-[10px] font-mono text-slate-300">${escapeHtmlText(sample.pack_subtype || 'Regular')}</span>
                                     <span class="px-2 py-0.5 rounded bg-slate-800/70 text-[10px] font-mono text-emerald-400">${escapeHtmlText(sample.obtained || '-')}</span>
                                 </div>
@@ -2499,7 +2765,6 @@
 
         async function loadFilteredStats() {
             const allData = cachedAllPulls.length > 0 ? cachedAllPulls : await fetchAllDatabasePulls();
-            const dataToAnalyze = allData.filter(d => !d.is_legacy);
 
             const selectedPackType = document.getElementById('filter-pack-type').value;
             const selectedRegular = document.getElementById('filter-regular-type').value;
@@ -2521,8 +2786,9 @@
                 keyword !== ''
             );
 
-            const filteredPulls = dataToAnalyze.filter(p => {
-                if (selectedPackType !== 'ALL' && (p.pack_type || '').trim() !== selectedPackType) return false;
+            const filteredPulls = allData.filter(p => {
+                const pt = canonicalPackType(p.pack_type);
+                if (selectedPackType !== 'ALL' && pt !== selectedPackType) return false;
 
                 const rawSub = (p.pack_subtype || '').trim();
                 const isReg = (rawSub.toLowerCase() === 'regular' || rawSub === '');
@@ -2541,14 +2807,13 @@
                 if (dateTo && (!p.date || p.date > dateTo)) return false;
 
                 if (keyword) {
-                    const haystack = `${p.car_name || ''} ${p.pack_type || ''} ${p.pack_subtype || ''} ${p.obtained || ''} ${p.car_rarity || ''}`.toLowerCase();
+                    const haystack = `${p.car_name || ''} ${pt} ${p.pack_subtype || ''} ${p.obtained || ''} ${p.car_rarity || ''}`.toLowerCase();
                     if (!haystack.includes(keyword)) return false;
                 }
 
                 return true;
             });
 
-            // Sort pulls newest date first, then pack group, then slot
             const sortedFilteredPulls = [...filteredPulls].sort((a, b) => {
                 const dateCmp = (b.date || '').localeCompare(a.date || '');
                 if (dateCmp !== 0) return dateCmp;
@@ -2574,7 +2839,6 @@
                     return String(b.pulls[0].created_at || '').localeCompare(String(a.pulls[0].created_at || ''));
                 });
 
-            // Banner Title
             const titleParts = [];
             titleParts.push(selectedPackType === 'ALL' ? 'ALL PACKS' : selectedPackType.toUpperCase());
             if (selectedRegular === 'REGULAR') titleParts.push('REGULAR ONLY');
@@ -2609,45 +2873,9 @@
                 if (actualCounts[r] !== undefined) actualCounts[r]++;
             });
 
-            const expectedCounts = { "Legendary": 0, "Epic": 0, "Ultra Rare": 0, "Super Rare": 0, "Rare": 0, "Uncommon": 0, "Common": 0 };
-
-            if (!hasCardLevelFilter) {
-                Object.values(packGroups).forEach(groupPulls => {
-                    const totalInBundle = groupPulls.length;
-                    const sample = groupPulls[0];
-                    const packType = sample.pack_type ? sample.pack_type.trim() : '';
-                    const rawSubtype = sample.pack_subtype ? sample.pack_subtype.trim().toLowerCase() : '';
-                    const isRegular = (rawSubtype === 'regular' || rawSubtype === '');
-                    const subtypeKey = isRegular ? 'Regular' : 'Not regular';
-
-                    if (PACK_ODDS_DATA[packType]) {
-                        const packVariant = PACK_ODDS_DATA[packType][subtypeKey] || PACK_ODDS_DATA[packType]['Regular'];
-                        
-                        if (packVariant) {
-                            const totalVariantSlots = Object.keys(packVariant).length || 5;
-
-                            groupPulls.forEach(pull => {
-                                let slotNum = pull.slot_number || 1;
-                                let mappedSlot;
-                                if (totalVariantSlots === 1) {
-                                    mappedSlot = 1;
-                                } else {
-                                    mappedSlot = Math.floor(((slotNum - 1) * 5) / totalInBundle) + 1;
-                                    if (mappedSlot > 5) mappedSlot = 5;
-                                    if (mappedSlot < 1) mappedSlot = 1;
-                                }
-
-                                const slotData = packVariant[mappedSlot] || packVariant[String(mappedSlot)] || packVariant[1];
-                                if (slotData) {
-                                    for (const [rarity, pct] of Object.entries(slotData)) {
-                                        expectedCounts[rarity] = (expectedCounts[rarity] || 0) + (pct / 100);
-                                    }
-                                }
-                            });
-                        }
-                    }
-                });
-            }
+            const expectedCounts = hasCardLevelFilter
+                ? { "Legendary": 0, "Epic": 0, "Ultra Rare": 0, "Super Rare": 0, "Rare": 0, "Uncommon": 0, "Common": 0 }
+                : computeExpectedCountsForPulls(sortedFilteredPulls);
 
             const rarities = ["Legendary", "Epic", "Ultra Rare", "Super Rare", "Rare", "Uncommon", "Common"];
 
@@ -2687,7 +2915,7 @@
 
             const tbody = document.getElementById('filtered-table-body');
             if (sortedFilteredPulls.length === 0) {
-                tbody.innerHTML = '<tr><td colspan="5" class="p-4 text-center text-slate-500">No pulls found matching selected filters</td></tr>';
+                tbody.innerHTML = '<tr><td colspan="6" class="p-4 text-center text-slate-500">No pulls found matching selected filters</td></tr>';
                 document.getElementById('filtered-top-cards-table-body').innerHTML = '<tr><td colspan="5" class="p-4 text-center text-slate-500">No data found</td></tr>';
                 renderFilteredResultsList();
                 return;
@@ -2707,6 +2935,7 @@
                             <td class="py-3 px-3 text-right font-mono">${actualPct}%</td>
                             <td class="py-3 px-3 text-right font-mono text-slate-500">—</td>
                             <td class="py-3 px-3 text-right font-mono text-slate-500">—</td>
+                            <td class="py-3 px-3 text-right font-mono text-slate-500">—</td>
                         </tr>
                     `;
                 } else {
@@ -2720,7 +2949,8 @@
                             <td class="py-3 px-3 font-medium ${cfg.text}">${rarity}</td>
                             <td class="py-3 px-3 text-right font-mono">${actual}</td>
                             <td class="py-3 px-3 text-right font-mono">${actualPct}%</td>
-                            <td class="py-3 px-3 text-right font-mono text-slate-400">${expectedPct}% (${expected.toFixed(1)})</td>
+                            <td class="py-3 px-3 text-right font-mono text-slate-400">${expected.toFixed(1)}</td>
+                            <td class="py-3 px-3 text-right font-mono text-slate-400">${expectedPct}%</td>
                             <td class="py-3 px-3 text-right font-mono ${varColor}">${variance > 0 ? '+' : ''}${variance}%</td>
                         </tr>
                     `;
@@ -2728,7 +2958,6 @@
             });
             tbody.innerHTML = html;
 
-            // Populate Filtered Top 10 Most Packed Cards Table
             const carCountsMap = {};
             sortedFilteredPulls.forEach(p => {
                 const rawName = (p.car_name || 'Unknown').trim();
@@ -2752,7 +2981,7 @@
 
             const sortedTopFilteredCars = Object.values(carCountsMap).sort((a, b) => b.count - a.count).slice(0, 10);
             const filteredTopCardsTbody = document.getElementById('filtered-top-cards-table-body');
-            
+
             if (sortedTopFilteredCars.length === 0) {
                 filteredTopCardsTbody.innerHTML = '<tr><td colspan="5" class="p-4 text-center text-slate-500">No data found</td></tr>';
             } else {
@@ -2781,38 +3010,29 @@
 
             const ACCENT_COLOR_A = 'border-l-4 border-orange-500';
             const ACCENT_COLOR_B = 'border-l-4 border-fuchsia-500';
-            const ACCENT_LEGACY  = 'border-l-4 border-slate-600/60';
 
             return rows.map(pull => {
                 const classes = getRarityClass(pull.car_rarity);
+                const cleanPackType = canonicalPackType(pull.pack_type);
                 const safeId = escapeJsInAttr(pull.id);
                 const safeDate = escapeJsInAttr(pull.date);
                 const safeName = escapeJsInAttr(pull.car_name);
-                const safeType = escapeJsInAttr(pull.pack_type);
+                const safeType = escapeJsInAttr(cleanPackType);
                 const safeObtained = escapeJsInAttr(pull.obtained);
                 const safeSubtype = escapeJsInAttr(pull.pack_subtype);
                 const safeRarity = escapeJsInAttr(pull.car_rarity);
                 const safeCarId = escapeJsInAttr(pull.car_id);
 
                 let currentBorderClass = '';
-
-                if (pull.is_legacy) {
-                    currentBorderClass = ACCENT_LEGACY;
-                } else {
-                    if (pull.pack_group_id) {
-                        if (pull.pack_group_id !== lastPackGroupId) {
-                            packColorToggle = !packColorToggle;
-                            lastPackGroupId = pull.pack_group_id;
-                        }
-                        currentBorderClass = packColorToggle ? ACCENT_COLOR_A : ACCENT_COLOR_B;
-                    } else {
-                        currentBorderClass = ACCENT_COLOR_A;
+                if (pull.pack_group_id) {
+                    if (pull.pack_group_id !== lastPackGroupId) {
+                        packColorToggle = !packColorToggle;
+                        lastPackGroupId = pull.pack_group_id;
                     }
+                    currentBorderClass = packColorToggle ? ACCENT_COLOR_A : ACCENT_COLOR_B;
+                } else {
+                    currentBorderClass = ACCENT_COLOR_A;
                 }
-
-                const legacyBadge = pull.is_legacy 
-                    ? `<span class="ml-1.5 px-1.5 py-0.5 text-[9px] font-mono tracking-wider text-slate-400 bg-slate-800 border border-slate-700/80 rounded uppercase select-none">Legacy</span>`
-                    : '';
 
                 const slotText = pull.slot_number ? `<span class="text-[10px] text-slate-500 font-mono"> #${pull.slot_number}</span>` : '';
 
@@ -2820,15 +3040,12 @@
                     <tr class="hover:bg-slate-800/50 transition">
                         <td class="py-2.5 px-3 whitespace-nowrap ${currentBorderClass}">${formatDisplayDate(pull.date)}</td>
                         <td class="py-2.5 px-3 whitespace-nowrap font-medium text-slate-200">
-                            ${escapeHtmlText(pull.pack_type || '-')}${slotText}
+                            ${escapeHtmlText(cleanPackType || '-')}${slotText}
                         </td>
                         <td class="py-2.5 px-3 whitespace-nowrap text-slate-300">${escapeHtmlText(pull.obtained || '-')}</td>
                         <td class="py-2.5 px-3 whitespace-nowrap">${escapeHtmlText(pull.pack_subtype || '-')}</td>
                         <td class="py-2.5 px-3 font-medium text-slate-100 min-w-[160px]">
-                            <div class="flex items-center">
-                                <span>${escapeHtmlText(pull.car_name || 'N/A')}</span>
-                                ${legacyBadge}
-                            </div>
+                            <span>${escapeHtmlText(pull.car_name || 'N/A')}</span>
                         </td>
                         <td class="py-2.5 px-3 font-mono text-right pr-4 ${classes.text}">${pull.car_rq || '-'}</td>
                         <td class="py-2.5 px-3">
@@ -2852,7 +3069,7 @@
             pendingEditSelection = { id: carId, name: carName, rarity: carRarity, rq: carRq };
 
             document.getElementById('edit-date').value = date || '';
-            document.getElementById('edit-pack-type').value = packType || '';
+            document.getElementById('edit-pack-type').value = canonicalPackType(packType) || '';
             document.getElementById('edit-obtained').value = obtained || '';
             document.getElementById('edit-pack-subtype').value = packSubtype || '';
 
@@ -2902,7 +3119,7 @@
                 const safeName = escapeJsInAttr(car.name);
                 const safeRarity = escapeJsInAttr(car.rarity);
                 return `
-                    <div onclick="selectReplacementCar('${safeId}', '${safeName}', '${safeRarity}', ${car.rq})" 
+                    <div onclick="selectReplacementCar('${safeId}', '${safeName}', '${safeRarity}', ${car.rq})"
                          class="p-2 hover:bg-slate-800 cursor-pointer text-xs flex justify-between items-center border-b border-slate-800 last:border-0 rounded">
                         <span class="text-slate-100 font-medium">${escapeHtmlText(car.name)}</span>
                         <span class="font-mono ${classes.text}">RQ ${car.rq} • ${escapeHtmlText(car.rarity)}</span>
@@ -2929,7 +3146,7 @@
             if (!currentEditPullId) return;
 
             const updatedDate = document.getElementById('edit-date').value;
-            const updatedPackType = document.getElementById('edit-pack-type').value.trim();
+            const updatedPackType = canonicalPackType(document.getElementById('edit-pack-type').value);
             const updatedObtained = document.getElementById('edit-obtained').value.trim();
             const updatedSubtype = document.getElementById('edit-pack-subtype').value.trim();
 
@@ -2955,9 +3172,6 @@
                 cachedAllPulls = [];
                 closeEditModal();
                 loadPulls();
-                if (!document.getElementById('tab-content-history').classList.contains('hidden')) {
-                    loadHistoryPulls();
-                }
                 if (!document.getElementById('tab-content-filtered').classList.contains('hidden')) {
                     await fetchAllDatabasePulls();
                     loadFilteredStats();
@@ -2983,9 +3197,6 @@
                 cachedAllPulls = [];
                 setLastAction('DELETE_ROW', [rowData], `Delete (${rowData.car_name})`);
                 loadPulls();
-                if (!document.getElementById('tab-content-history').classList.contains('hidden')) {
-                    loadHistoryPulls();
-                }
                 if (!document.getElementById('tab-content-filtered').classList.contains('hidden')) {
                     await fetchAllDatabasePulls();
                     loadFilteredStats();
@@ -3008,8 +3219,12 @@
 
         populateCardCountOptions();
         generateCardSlots();
-        loadPulls();
         toggleFlavourField();
+
+        (async function initApp() {
+            await collateCarbonFiberInDb();
+            await loadPulls();
+        })();
     </script>
 </body>
 </html>
