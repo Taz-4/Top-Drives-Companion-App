@@ -192,7 +192,7 @@
             </div>
 
             <!-- Top Summary Cards Grid -->
-            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
                 <div class="bg-slate-900 border border-slate-700 p-4 rounded-lg space-y-1">
                     <div id="stat-packs-opened" class="text-2xl font-bold font-mono text-slate-100">0</div>
                     <div id="stat-packs-subtitle" class="text-xs text-slate-400">Packs opened</div>
@@ -205,10 +205,7 @@
                     <div id="stat-this-week" class="text-2xl font-bold font-mono text-slate-100">0</div>
                     <div class="text-xs text-slate-400">This week (last 7 days)</div>
                 </div>
-                <div class="bg-slate-900 border border-slate-700 p-4 rounded-lg space-y-1">
-                    <div id="stat-luck-factor" class="text-2xl font-bold font-mono text-emerald-400">100.0%</div>
-                    <div class="text-xs text-slate-400">Overall High-Rarity Luck (existing)</div>
-                </div>
+
             </div>
 
             <div id="analytics-luck-summary" class="grid grid-cols-1 md:grid-cols-3 gap-3"></div>
@@ -411,11 +408,7 @@
                     </div>
 
                     <div id="calendar-luck-summary" class="space-y-2"></div>
-                    <!-- Embedded Daily Luck Factor Strip -->
-                    <div id="selected-day-luck-box" hidden class="bg-slate-950/70 border border-slate-800 rounded px-3 py-2 flex justify-between items-center text-xs font-mono">
-                        <span class="text-slate-400">High-Rarity Luck <span tabindex="0" title="Actual Ultra Rare, Epic and Legendary pulls divided by expected pulls of those rarities, multiplied by 100. Counts in brackets are actual / expected." aria-label="Actual Ultra Rare, Epic and Legendary pulls divided by expected pulls of those rarities, multiplied by 100. Counts in brackets are actual / expected." class="cursor-help text-slate-500">ⓘ</span></span>
-                        <span id="selected-day-luck-value" class="font-bold text-slate-400">—</span>
-                    </div>
+
 
                     <div class="space-y-2">
                         <div class="flex justify-between items-center text-[10px] font-mono text-slate-400">
