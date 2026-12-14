@@ -173,3 +173,6 @@ Development Search now uses shared eligible actual/expected counts and denominat
 
 ### Search alignment browser acceptance — 14 December 2026
 Owner screenshots confirm all-time 542 eligible packs, zero excluded, 2820 cards, 87 high-rarity cards vs 77.77 expected (111.9%); Cash filter 87 packs/435 cards, reset restores totals; Ultra Rare filter 65 packs/72 cards, 100% actual, expected odds and differences omitted with explanation. Owner explicitly approved promotion to main. No database changes. Production browser smoke check pending.
+
+### Automated testing foundation — 14 December 2026
+Owner approved Stage 1 to reduce ZIP testing. Added dependency-free Node regression suite tests/regression.test.cjs and GitHub Actions workflow .github/workflows/regression.yml on development. Independently executed 812 CSV comparisons and complete CF fixture against current source; matched. Full Node suite and hosted workflow result not yet confirmed. Remaining: Search DOM/filter tests, car import tests, non-deterministic large percentile reference tests, safe online preview without production writes. No runtime, odds, main or database changes. Stage 4 feature ideas deferred until testing foundation complete.
