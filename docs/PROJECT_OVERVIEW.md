@@ -15,7 +15,7 @@ The app remains a personal logger. A public version might be considered only onc
 |---|---|
 | Pack Logger | Date, card count, pack type, acquisition method, regular/non-regular flavour, ordered car slots; searchable car selection, duplicate indicators, recent 30 cards. |
 | Analytics & Statistics | Pack/card totals, recent activity, best pulls, rarity distribution, expected-versus-actual counts, high-rarity luck, timeline, most packed cars and RQ analytics. |
-| Calendar Heatmap | Date-based activity, filters, month navigation and selected-day details. |
+| Calendar Heatmap | Date-based activity, filters, month navigation and selected-day details including total packs and counts by canonical pack type, independent of rarity filters. Daily high-rarity luck is labelled explicitly. |
 | Pack Search | Filtered statistics and matching packs/pulls, paging, individual and pack metadata editing/deletion. |
 | Car Database | JSON preflight, automatic database snapshot, comparison categories, review/search, explicit import, audit history and rollback. |
 | Global tools | CSV/JSON export of active pulls, undo of supported last mutations, authentication/logout. Undo is not a durable backup. |

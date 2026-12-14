@@ -361,7 +361,7 @@
             <div class="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
                 <div>
                     <h2 class="text-lg font-bold text-slate-200">Calendar Pull Heatmap</h2>
-                    <p class="text-xs text-slate-400">Click any date to inspect full haul details and daily Luck Factor on the right panel.</p>
+                    <p class="text-xs text-slate-400">Click any date to inspect packs opened, haul details and high-rarity luck on the right panel.</p>
                 </div>
 
                 <div class="flex flex-wrap items-center gap-3">
@@ -411,8 +411,16 @@
 
                     <!-- Embedded Daily Luck Factor Strip -->
                     <div id="selected-day-luck-box" class="bg-slate-950/70 border border-slate-800 rounded px-3 py-2 flex justify-between items-center text-xs font-mono">
-                        <span class="text-slate-400">Day Luck Factor</span>
+                        <span class="text-slate-400">High-Rarity Luck <span tabindex="0" title="Actual Ultra Rare, Epic and Legendary pulls divided by expected pulls of those rarities, multiplied by 100. Counts in brackets are actual / expected." aria-label="Actual Ultra Rare, Epic and Legendary pulls divided by expected pulls of those rarities, multiplied by 100. Counts in brackets are actual / expected." class="cursor-help text-slate-500">ⓘ</span></span>
                         <span id="selected-day-luck-value" class="font-bold text-slate-400">—</span>
+                    </div>
+
+                    <div class="space-y-2">
+                        <div class="flex justify-between items-center text-[10px] font-mono text-slate-400">
+                            <span>PACKS OPENED</span>
+                            <span id="selected-day-pack-total">0 packs</span>
+                        </div>
+                        <div id="selected-day-pack-pills" class="flex flex-wrap gap-1.5"></div>
                     </div>
 
                     <!-- Summary Pills -->

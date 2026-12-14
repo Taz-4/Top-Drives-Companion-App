@@ -118,3 +118,6 @@ Owner supplied original spreadsheet motivation, Gemini single-file history, comm
 
 ## Favicon — 2026-12-14
 Owner approved emerald playing-card/car SVG favicon and publication to main. Added favicon.svg and relative icon link in index.html; no JavaScript or database changes. Browser appearance pending owner verification.
+
+## Calendar pack context — 2026-12-14
+Owner approved development-only daily pack totals and breakdown by canonical pack type, using group ID or individual row ID fallback; counts use all active daily pulls regardless of rarity filters. Daily High-Rarity Luck label and explanatory tooltip added; formula unchanged. Filtered-empty message distinguishes no matching cars from no pulls. Browser acceptance pending; no production or database changes. Favicon previously confirmed visible by owner after fresh deployment.

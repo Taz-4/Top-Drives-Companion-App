@@ -1798,6 +1798,17 @@ function setLuckTimelineMode(mode) {
             }
         }
 
+        function summarizeDayPacks(pulls) {
+            const groups = new Map();
+            for (const pull of pulls) {
+                const key = pull.pack_group_id ? 'group:' + pull.pack_group_id : 'row:' + pull.id;
+                if (!groups.has(key)) groups.set(key, canonicalPackType(pull.pack_type) || 'Unknown');
+            }
+            const counts = new Map();
+            for (const type of groups.values()) counts.set(type, (counts.get(type) || 0) + 1);
+            return { total: groups.size, counts: [...counts.entries()].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0])) };
+        }
+
         function renderSelectedDayPanel(filteredDayPulls, allDayPulls, dateStr) {
             document.getElementById('selected-day-title').textContent = formatDisplayDate(dateStr);
             document.getElementById('selected-day-sub').textContent = `${filteredDayPulls.length} ${filteredDayPulls.length === 1 ? 'car' : 'cars'} shown`;
@@ -1806,6 +1817,12 @@ function setLuckTimelineMode(mode) {
             const pillsContainer = document.getElementById('selected-day-pills');
             const cardsContainer = document.getElementById('selected-day-cards-list');
             const luckValEl = document.getElementById('selected-day-luck-value');
+
+            const packSummary = summarizeDayPacks(allDayPulls);
+            document.getElementById('selected-day-pack-total').textContent = packSummary.total + (packSummary.total === 1 ? ' pack' : ' packs');
+            document.getElementById('selected-day-pack-pills').innerHTML = packSummary.counts.length
+                ? packSummary.counts.map(([type, count]) => `<span class="bg-slate-800 border border-slate-700 rounded px-2 py-1 text-[10px] text-slate-300 font-mono"><strong class="text-slate-100">${count}×</strong> ${escapeHtmlText(type)}</span>`).join('')
+                : '<span class="text-xs text-slate-500">No packs logged</span>';
 
             const dayLuck = calcHighRarityLuck(allDayPulls);
             if (dayLuck.pct === null) {
@@ -1817,10 +1834,10 @@ function setLuckTimelineMode(mode) {
             }
 
             if (filteredDayPulls.length === 0) {
-                badgeEl.textContent = "No Pulls";
+                badgeEl.textContent = allDayPulls.length ? "Filtered" : "No Pulls";
                 badgeEl.className = "px-2 py-0.5 rounded text-xs font-mono bg-slate-800 text-slate-400 border border-slate-700";
                 pillsContainer.innerHTML = '';
-                cardsContainer.innerHTML = '<div class="text-xs text-slate-500 text-center py-6">No cars logged on this date.</div>';
+                cardsContainer.innerHTML = '<div class="text-xs text-slate-500 text-center py-6">' + (allDayPulls.length ? 'No cars match the selected rarity filters.' : 'No cars logged on this date.') + '</div>';
                 return;
             }
 
