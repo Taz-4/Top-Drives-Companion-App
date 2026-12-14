@@ -334,7 +334,7 @@ const APP_PIN = "0408";
         let packTypeDropdown, obtainedDropdown, flavourDropdown;
 
         function switchTab(tabName) {
-            ['logger', 'analytics', 'calendar', 'filtered'].forEach(t => {
+            ['logger', 'analytics', 'calendar', 'filtered', 'database'].forEach(t => {
                 const content = document.getElementById(`tab-content-${t}`);
                 const btn = document.getElementById(`tab-btn-${t}`);
                 if (t === tabName) {
@@ -360,7 +360,7 @@ const APP_PIN = "0408";
                 loadCalendarData();
             } else if (tabName === 'filtered') {
                 loadFilteredStatsSetup();
-            } else {
+            } else if (tabName === 'logger') {
                 loadPulls();
             }
         }
