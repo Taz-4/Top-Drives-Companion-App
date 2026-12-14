@@ -85,3 +85,6 @@ User screenshots confirm import #3 applied, in-app modal displayed correct ID an
 
 ## Regression mode checkpoint — 2026-12-14
 User confirmed import #4 applied, repeat comparison 6483 unchanged and all other categories zero, Confirm TEST import disabled. SQL verified 6483 total/unique IDs/GUIDs/RIDs, 5627 packable and original IDs preserved, 856 prize. Development app adds explicit ?regression=1 mode, banner, test snapshot car searches and analytics population filtered to active non-prize, apostrophe-insensitive test search, client-side block of pulls insert/update/delete/upsert. Normal mode unchanged; this is not server-side security. Browser test pending. Keep #4 applied. No SQL changes or production deployment.
+
+## Pack Logger regression verified — 2026-12-14
+User confirmed regression banner, historical pulls visible, Nissan Silvia J's (S13) selectable with DUP x2 and correct RQ/rarity, all seven remaining approved legacy cars searchable/selectable. Five SQL-confirmed prize cars (RAESR Gen 2, Porsche 919 Hybrid Evo, Renault R.S. 2027 Vision, RAESR Tachyon Celeri Concept, RAESR Tachyon Tartarus Concept) excluded; Silvia control selectable. Pack Logger regression passes; edit search and analytics not independently tested. Import #4 remains applied. Next negative source validation and security review; no production changes.
