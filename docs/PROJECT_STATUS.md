@@ -115,3 +115,6 @@ Added README, PROJECT_OVERVIEW, DEVELOPMENT_GUIDE and AGENTS on development. Doc
 
 ## Owner background and product intent
 Owner supplied original spreadsheet motivation, Gemini single-file history, community inspiration, upstream Top Drives Records URL, official odds spreadsheet provenance, legacy data limitations, current design preference and exploratory card imagery/public subscription ideas. Incorporated in PROJECT_OVERVIEW and AGENTS. Date interpreted as 14 December 2026 from contemporaneous history. Documentation only; no new feature or production approval. Final live integrity verification remains outstanding.
+
+## Favicon — 2026-12-14
+Owner approved emerald playing-card/car SVG favicon and publication to main. Added favicon.svg and relative icon link in index.html; no JavaScript or database changes. Browser appearance pending owner verification.
