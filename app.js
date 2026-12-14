@@ -1,6 +1,6 @@
 const SUPABASE_URL = "https://rsoiigloqrnxxfjnaxwz.supabase.co";
         const SUPABASE_KEY = "sb_publishable_hwRaYHIp6HAYIUO9HKawSQ_k7eV0pUq";
-        const productionUploader = false; // Release gate: enable only in approved production deployment.
+        const productionUploader = true; // Approved production release.
         const regressionMode = new URLSearchParams(location.search).get('regression') === '1';
         const rawDb = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
         const db = regressionMode ? new Proxy(rawDb, {

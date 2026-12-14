@@ -104,3 +104,5 @@ Owner exported cars and pulls CSVs locally. Direct CSV inspection confirmed 5627
 Release checklist added in docs/PRODUCTION_RELEASE.md; live history labels corrected. Gate remains false; production approval and validation pending.
 
 Owner approved deployment subject to final validation. Rechecked original CSVs and constraints. Added transactional migration rehearsal ending ROLLBACK and baseline guard. Rehearsal must succeed before committing migration. Production unchanged.
+
+Production migration reported successful by owner following successful rehearsal. Approved production activation enabled; live acceptance pending. Historical data not modified by GitHub deployment.
