@@ -170,3 +170,6 @@ Owner's original in-game transcription archived unchanged at [manual-pack-odds-v
 
 ### Search odds comparison alignment — 14 December 2026
 Development Search now uses shared eligible actual/expected counts and denominator for pack-level comparisons; all matching records remain browsable, with exclusion note and no expected percentages when no eligible cards. Card-level filters retain actual-only results. Both Analytics and Search calculate percentage-point differences before rounding and label Difference (pp). JS syntax passed; mocked DOM tests of actual Search function with complete CF, incomplete Ceramic, mixed, all-ineligible, rarity, RQ and keyword cases passed. Browser acceptance and production deployment pending. No database or odds changes.
+
+### Search alignment browser acceptance — 14 December 2026
+Owner screenshots confirm all-time 542 eligible packs, zero excluded, 2820 cards, 87 high-rarity cards vs 77.77 expected (111.9%); Cash filter 87 packs/435 cards, reset restores totals; Ultra Rare filter 65 packs/72 cards, 100% actual, expected odds and differences omitted with explanation. Owner explicitly approved promotion to main. No database changes. Production browser smoke check pending.
