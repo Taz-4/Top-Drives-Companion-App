@@ -399,16 +399,16 @@ const APP_PIN = "0408";
                 if (t === tabName) {
                     content.classList.remove('hidden');
                     if (t === 'logger') {
-                        btn.className = "px-5 py-2.5 text-sm font-bold rounded-t-lg bg-emerald-600 text-white border-b-2 border-emerald-400 shadow-[0_0_15px_rgba(16,185,129,0.4)] cursor-pointer flex items-center gap-2";
+                        btn.className = "px-5 py-2.5 text-sm font-bold rounded-t-lg bg-emerald-600 text-white border-b-2 border-emerald-400 shadow-[0_0_15px_rgba(16,185,129,0.4)] cursor-pointer flex items-center gap-2 whitespace-nowrap";
                     } else {
-                        btn.className = "px-4 py-2 text-sm font-medium rounded-t-lg bg-slate-800 text-emerald-400 border-b-2 border-emerald-500 cursor-pointer";
+                        btn.className = "px-4 py-2.5 text-sm font-medium rounded-t-lg bg-slate-800 text-emerald-400 border-b-2 border-emerald-500 cursor-pointer flex items-center gap-2 whitespace-nowrap";
                     }
                 } else {
                     content.classList.add('hidden');
                     if (t === 'logger') {
-                        btn.className = "px-4 py-2 text-sm font-medium rounded-t-lg text-emerald-400/80 hover:text-emerald-300 cursor-pointer flex items-center gap-1.5 border border-emerald-600/30 bg-emerald-950/20";
+                        btn.className = "px-4 py-2.5 text-sm font-medium rounded-t-lg text-emerald-400/80 hover:text-emerald-300 cursor-pointer flex items-center gap-2 border border-emerald-600/30 bg-emerald-950/20 whitespace-nowrap";
                     } else {
-                        btn.className = "px-4 py-2 text-sm font-medium rounded-t-lg text-slate-400 hover:text-slate-200 cursor-pointer";
+                        btn.className = "px-4 py-2.5 text-sm font-medium rounded-t-lg text-slate-400 hover:text-slate-200 cursor-pointer flex items-center gap-2 whitespace-nowrap";
                     }
                 }
             });
