@@ -61,3 +61,6 @@ User confirmed all four table column definitions, history and backup GENERATED A
 
 ## Atomic import draft
 Committed docs/car-manager-test-import.sql (3ce1249a0dcaa03203af9ddce229d6e8e9e543e6): owner-only RPC, exact stale snapshot comparison, server-side validation and explicit legacy mapping, locks, backup/history, update/insert and final count check. Not executed or SQL-tested. Rollback and UI wiring pending; keep Confirm Import disabled until rollback is implemented and tested. No production changes.
+
+## Core test workflow passed (2026-12-14)
+User installed import and rollback RPCs and tested development ZIP. Import #1 applied: 5627 updated, 856 added. Refresh: 6483 unchanged, all other categories zero. Independent SQL confirmed 6483 total, 5627 non-prize, 856 prize, 6483 distinct GUID/RID, applied history #1, backup #1 with 5627 snapshot rows and all 5627 original IDs preserved. Rollback UI reported 5627 restored; refresh returned original comparison (5619 modified, 8 legacy, 856 new, zero unchanged/missing/conflict). Rollback RPC checks exact restored cars snapshot before success. Pending independent rollback audit verification, persistent history/rollback recovery, negative tests, production security and pack eligibility/dropdown regression. Production untouched. Current rollback UI only retains ID in browser memory.
