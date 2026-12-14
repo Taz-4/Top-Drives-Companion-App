@@ -1,33 +1,4 @@
-const APP_PIN = "0408";
-
-        function checkPin() {
-            const savedAuth = localStorage.getItem('app_authenticated');
-            if (savedAuth === 'true') {
-                document.getElementById('pin-modal').classList.add('hidden');
-            } else {
-                document.getElementById('pin-modal').classList.remove('hidden');
-                setTimeout(() => document.getElementById('pin-input').focus(), 100);
-            }
-        }
-
-        function verifyPin() {
-            const input = document.getElementById('pin-input').value;
-            const errorEl = document.getElementById('pin-error');
-
-            if (input === APP_PIN) {
-                localStorage.setItem('app_authenticated', 'true');
-                document.getElementById('pin-modal').classList.add('hidden');
-                errorEl.classList.add('hidden');
-            } else {
-                errorEl.classList.remove('hidden');
-                document.getElementById('pin-input').value = '';
-                document.getElementById('pin-input').focus();
-            }
-        }
-
-        window.addEventListener('DOMContentLoaded', checkPin);
-
-        const SUPABASE_URL = "https://rsoiigloqrnxxfjnaxwz.supabase.co";
+const SUPABASE_URL = "https://rsoiigloqrnxxfjnaxwz.supabase.co";
         const SUPABASE_KEY = "sb_publishable_hwRaYHIp6HAYIUO9HKawSQ_k7eV0pUq";
         const db = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 
@@ -2776,8 +2747,7 @@ async function fetchAllActivePullsForExport() {
                 button.textContent = originalText;
             }
         }
-
-                (async function initApp() {
-            await collateCarbonFiberInDb();
+        // Authenticated startup is controlled by app-auth.js.
+        async function initAuthenticatedApp() {
             await loadPulls();
-        })();
+        }
