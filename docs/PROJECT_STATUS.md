@@ -37,3 +37,6 @@ Read-only exported test cars (5,627) compared locally with source JSON (6,483 un
 
 ## Legacy mapping approval — 2026-12-14
 User confirmed all eight apostrophe discrepancies are solid matches and explained that apostrophes were deliberately removed in an old app version because dropdown lists failed to display those cars. Explicit mappings approved; retain old primary keys and store canonical source RID/GUID. Regression-test dropdown search, selection and display with apostrophes before deployment. Approval covers identity mappings, not database writes or production deployment.
+
+## Comparison engine implementation
+Added car-import-compare.js on development (538b8b5ae483511ae48c8ddb33ec55feb8259fcd). Pure comparison with explicit eight approved mappings, duplicate checks, conflict and missing flags, field-level differences. Not yet wired into UI or executed against full datasets; next run regression tests and connect read-only comparison interface. No writes.
