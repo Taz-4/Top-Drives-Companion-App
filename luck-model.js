@@ -38,12 +38,16 @@ function summarizePackLuck(pulls) {
     }
     let actualValue=0,expectedValue=0,actualHigh=0,expectedHigh=0,excluded=0, included=0;
     const slots=[];
+    const exclusionReasons={};
+    const reject=(type,reason)=>{excluded++;const key=type+' — '+reason;exclusionReasons[key]=(exclusionReasons[key]||0)+1;};
     for(const g of groups.values()){
         const p=g[0], type=canonicalPackType(p.pack_type), variantKey=x=>!x.pack_subtype||x.pack_subtype.trim().toLowerCase()==='regular'?'Regular':'Not regular';
         const variant=PACK_ODDS_DATA[type]?.[variantKey(p)];
         const base=Object.values(variant||{});
-        if(!base.length||g.length%base.length||g.some(x=>canonicalPackType(x.pack_type)!==type||variantKey(x)!==variantKey(p)||!Object.hasOwn(RARITY_RESALE_VALUES,x.car_rarity))){excluded++;continue;}
-        if(g.length>1 && (new Set(g.map(x=>Number(x.slot_number))).size!==g.length||g.some(x=>!Number.isInteger(Number(x.slot_number))||Number(x.slot_number)<1||Number(x.slot_number)>g.length))){excluded++;continue;}
+        if(!base.length){reject(type||'Unknown', 'No odds for '+variantKey(p));continue;}
+        if(g.length%base.length){reject(type,'Unexpected card count: '+g.length);continue;}
+        if(g.some(x=>canonicalPackType(x.pack_type)!==type||variantKey(x)!==variantKey(p)||!Object.hasOwn(RARITY_RESALE_VALUES,x.car_rarity))){reject(type,'Mixed metadata or unknown rarity');continue;}
+        if(g.length>1 && (new Set(g.map(x=>Number(x.slot_number))).size!==g.length||g.some(x=>!Number.isInteger(Number(x.slot_number))||Number(x.slot_number)<1||Number(x.slot_number)>g.length))){reject(type,'Missing or invalid slot numbers');continue;}
         included++;
         for(const x of g){actualValue+=RARITY_RESALE_VALUES[x.car_rarity];actualHigh+=Number(RARITY_RESALE_VALUES[x.car_rarity]>=12500);}
         for(let i=0;i<g.length;i++){
@@ -57,5 +61,5 @@ function summarizePackLuck(pulls) {
         for(const s of slots){const next=new Map();for(const [v,q] of dist)for(const [rarity,p] of Object.entries(s))if(p>0){const k=v+RARITY_RESALE_VALUES[rarity];next.set(k,(next.get(k)||0)+q*p/100);}dist=next;}
         if(dist.has(actualValue))percentile=100*[...dist].reduce((a,[v,p])=>a+p*(v<actualValue?1:v===actualValue?.5:0),0);
     }
-    return {actualValue,expectedValue,actualHigh,expectedHigh,included,excluded,weightedLuck:expectedValue?100*actualValue/expectedValue:null,highRarityLuck:expectedHigh?100*actualHigh/expectedHigh:null,percentile,cardCount:slots.length};
+    return {actualValue,expectedValue,actualHigh,expectedHigh,included,excluded,weightedLuck:expectedValue?100*actualValue/expectedValue:null,highRarityLuck:expectedHigh?100*actualHigh/expectedHigh:null,percentile,exclusionReasons,cardCount:slots.length};
 }

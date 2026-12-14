@@ -133,3 +133,6 @@ Added visible descriptions and aggregate eligible-group summaries in Analytics a
 
 ## Luck preview browser acceptance — 2026-12-14
 Owner screenshots confirm Analytics and Calendar rendering and four new pack dropdown options. Analytics shows 486 eligible groups, 51 excluded, 78 high-rarity cards / 72.35 expected (107.8%), $3,885,500 / $4,021,473.13 (96.6%); percentile N/A due to 25-card limit. 14 December matches synthetic test: 180.6%, 215.9%, 96.2 percentile, one eligible group. Old daily high-rarity strip remains visible despite hidden attribute; remove duplicate safely. Next diagnose exclusions by reason/type with read-only data, complete CSV audit, scalable percentile and period integration, simplify descriptions and fix percentile formatting. No pack submission tested. No main or database changes.
+
+## Exclusion diagnostic preview
+Owner screenshot shows existing timeline 118.9% (86 actual / 72.3 expected), new eligible summary 107.8% (78 / 72.35). Added read-only exclusion reason breakdown in new summaries; no changes to eligibility or odds. Synthetic unknown and incomplete groups checked. Owner to expand Analytics 'Why packs were excluded' and send counts. Scalable percentile, graph selector and full CSV audit remain pending. No main or database changes.
