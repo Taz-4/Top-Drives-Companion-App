@@ -822,65 +822,12 @@ async function fetchActivePullHistoryForCars(carRecords) {
 
         // Compute expected counts for a set of pulls grouped by pack
         function computeExpectedCountsForPulls(pullsList) {
-            const expectedCounts = { "Legendary": 0, "Epic": 0, "Ultra Rare": 0, "Super Rare": 0, "Rare": 0, "Uncommon": 0, "Common": 0 };
-            const groups = {};
-            pullsList.forEach(pull => {
-                const gid = pull.pack_group_id || pull.id;
-                if (!groups[gid]) groups[gid] = [];
-                groups[gid].push(pull);
-            });
-
-            Object.values(groups).forEach(groupPulls => {
-                const totalInBundle = groupPulls.length;
-                const sample = groupPulls[0];
-                const packType = canonicalPackType(sample.pack_type);
-                const rawSubtype = sample.pack_subtype ? sample.pack_subtype.trim().toLowerCase() : '';
-                const isRegular = (rawSubtype === 'regular' || rawSubtype === '');
-                const subtypeKey = isRegular ? 'Regular' : 'Not regular';
-
-                if (PACK_ODDS_DATA[packType]) {
-                    const packVariant = PACK_ODDS_DATA[packType][subtypeKey] || PACK_ODDS_DATA[packType]['Regular'];
-                    if (packVariant) {
-                        const totalVariantSlots = Object.keys(packVariant).length || 5;
-                        groupPulls.forEach(pull => {
-                            const slotNum = pull.slot_number || 1;
-                            let mappedSlot;
-                            if (totalVariantSlots === 1) {
-                                mappedSlot = 1;
-                            } else {
-                                mappedSlot = Math.floor(((slotNum - 1) * 5) / totalInBundle) + 1;
-                                if (mappedSlot > 5) mappedSlot = 5;
-                                if (mappedSlot < 1) mappedSlot = 1;
-                            }
-                            const slotData = packVariant[mappedSlot] || packVariant[String(mappedSlot)] || packVariant[1];
-                            if (slotData) {
-                                for (const [rarity, pct] of Object.entries(slotData)) {
-                                    expectedCounts[rarity] = (expectedCounts[rarity] || 0) + (pct / 100);
-                                }
-                            }
-                        });
-                    }
-                }
-            });
-
-            return expectedCounts;
+            return summarizePackLuck(pullsList,false).expectedCounts;
         }
 
         function calcHighRarityLuck(pullsList) {
-            let actualHigh = 0;
-            pullsList.forEach(p => {
-                if (["Legendary", "Epic", "Ultra Rare"].includes(p.car_rarity)) actualHigh++;
-            });
-            const exp = computeExpectedCountsForPulls(pullsList);
-            const expectedHigh = (exp["Legendary"] || 0) + (exp["Epic"] || 0) + (exp["Ultra Rare"] || 0);
-            if (expectedHigh <= 0) {
-                return { pct: null, actualHigh, expectedHigh };
-            }
-            return {
-                pct: (actualHigh / expectedHigh) * 100,
-                actualHigh,
-                expectedHigh
-            };
+            const s=summarizePackLuck(pullsList,false);
+            return {pct:s.highRarityLuck,actualHigh:s.actualHigh,expectedHigh:s.expectedHigh};
         }
 
         function renderAnalyticsTopCards() {
@@ -952,11 +899,12 @@ async function fetchActivePullHistoryForCars(carRecords) {
             });
 
             const packStats = orderedPacks.map((group, index) => {
-                const expected = computeExpectedCountsForPulls(group.pulls);
+                const stats = summarizePackLuck(group.pulls,false);
+                const expected = stats.expectedCounts;
                 return {
                     index: index + 1,
                     date: group.date,
-                    actualHigh: group.pulls.filter(p => ['Legendary', 'Epic', 'Ultra Rare'].includes(p.car_rarity)).length,
+                    actualHigh: stats.actualHigh,
                     expectedHigh: (expected.Legendary || 0) + (expected.Epic || 0) + (expected['Ultra Rare'] || 0)
                 };
             });
@@ -1092,9 +1040,10 @@ function setLuckTimelineMode(mode) {
                     groups[groupId].push(pull);
                 });
                 const packGroups = Object.values(groups);
-                const expected = computeExpectedCountsForPulls(packPulls);
+                const stats = summarizePackLuck(packPulls,false);
+                const expected = stats.expectedCounts;
                 const expectedHigh = (expected.Legendary || 0) + (expected.Epic || 0) + (expected['Ultra Rare'] || 0);
-                const actualHigh = packPulls.filter(p => ['Legendary', 'Epic', 'Ultra Rare'].includes(p.car_rarity)).length;
+                const actualHigh = stats.actualHigh;
                 const avgPeakRq = packGroups.length
                     ? packGroups.reduce((sum, group) => sum + Math.max(0, ...group.map(p => Number(p.car_rq) || 0)), 0) / packGroups.length
                     : 0;
@@ -1250,13 +1199,9 @@ function setLuckTimelineMode(mode) {
             renderPackTierLuckTable(allData);
             renderRqAnalyticsCanvas(allData);
 
-            const actualCounts = { "Legendary": 0, "Epic": 0, "Ultra Rare": 0, "Super Rare": 0, "Rare": 0, "Uncommon": 0, "Common": 0 };
-            allData.forEach(pull => {
-                const r = pull.car_rarity;
-                if (actualCounts[r] !== undefined) actualCounts[r]++;
-            });
-
-            const expectedCounts = computeExpectedCountsForPulls(allData);
+            const probability = summarizePackLuck(allData,false);
+            const {actualCounts,expectedCounts} = probability;
+            const probabilityCards = probability.cardCount;
             const rarities = ["Legendary", "Epic", "Ultra Rare", "Super Rare", "Rare", "Uncommon", "Common"];
 
             let globalMax = 1;
@@ -1294,9 +1239,9 @@ function setLuckTimelineMode(mode) {
 
             rarities.forEach(rarity => {
                 const actual = actualCounts[rarity];
-                const actualPct = ((actual / totalCards) * 100).toFixed(2);
+                const actualPct = (probabilityCards ? actual / probabilityCards * 100 : 0).toFixed(2);
                 const expected = expectedCounts[rarity] || 0;
-                const expectedPct = ((expected / totalCards) * 100).toFixed(2);
+                const expectedPct = (probabilityCards ? expected / probabilityCards * 100 : 0).toFixed(2);
                 const variance = (parseFloat(actualPct) - parseFloat(expectedPct)).toFixed(2);
                 const varColor = variance >= 0 ? 'text-emerald-400' : 'text-red-400';
                 const cfg = getRarityClass(rarity);
@@ -2810,11 +2755,23 @@ function renderPackLuckSummary(id,pulls){
     const s=summarizePackLuck(pulls);
     const cash=v=>'$'+v.toLocaleString('en-GB',{maximumFractionDigits:2});
     const metric=(name,value,baseline,description,detail,suffix='%')=>{
-        const color=value===null||Math.abs(value-baseline)<0.05?'text-slate-300':value>baseline?'text-emerald-400':'text-amber-400';
+        const color=value===null||(baseline===50&&value>=25&&value<75)||Math.abs(value-baseline)<0.05?'text-slate-300':value>baseline?'text-emerald-400':'text-amber-400';
         return '<div class="bg-slate-950/70 border border-slate-800 rounded p-3 space-y-1"><div class="text-xs font-semibold text-slate-200">'+name+'</div><div class="text-xl font-bold font-mono '+color+'">'+(value===null?'N/A':value.toFixed(1)+suffix)+'</div><div class="text-xs text-slate-400">'+description+'</div><div class="text-[11px] text-slate-500">'+detail+'</div></div>';
     };
+    const luckBand=p=>p<5?'Extremely unlucky':p<25?'Unlucky':p<75?'Typical luck':p<95?'Lucky':'Exceptionally lucky';
     el.innerHTML=metric('High-Rarity Luck',s.highRarityLuck,100,'Ultra Rares, Epics and Legendaries received compared with the expected number.',s.expectedHigh?s.actualHigh+' received / '+s.expectedHigh.toFixed(2)+' expected':'No positive high-rarity expectation.')+
         metric('Weighted Rarity Luck',s.weightedLuck,100,'Base resale value received compared with the expected value. 100% is the long-term average.',s.included?cash(s.actualValue)+' received / '+cash(s.expectedValue)+' expected':'No eligible packs.')+
-        metric('Statistical Luck',s.percentile,50,'Modelled percentile of total resale value for the same pack types, assuming independent draws.',s.percentile===null?'No supported modelled outcome.':(s.percentileMethod==='approximate'?'Approximate modelled percentile. ':'Exact modelled percentile. ')+'50th percentile is the midpoint; ties count half.',' percentile')+
+        metric('Statistical Luck',s.percentile,50,'How your total card value compares with other possible outcomes from opening the same packs.',s.percentile===null?'No supported modelled outcome.':(s.percentileMethod==='approximate'?'Estimated: ':'')+'Ahead of '+s.percentile.toFixed(1)+'% of modelled outcomes (ties count half). '+luckBand(s.percentile)+'.',' percentile')+
+        luckExplanation(s,cash)+
         '<div class="text-[11px] text-slate-400">'+s.included+' eligible pack groups; '+s.excluded+' excluded.</div>'+ (s.excluded?'<details class="text-xs text-slate-400"><summary class="cursor-pointer">Why some packs are not included</summary><div>Luck calculations need known pack odds and a complete, valid card record. Excluded packs still count towards general statistics.</div>'+Object.entries(s.exclusionReasons).sort((a,b)=>b[1]-a[1]).map(([reason,count])=>'<div>'+escapeHtmlText(reason)+': '+count+'</div>').join('')+'</details>':'');
+}
+
+function luckExplanation(s,cash){
+    if(!s.included)return '';
+    const changes=Object.keys(RARITY_RESALE_VALUES).map(r=>({r,d:s.actualCounts[r]-s.expectedCounts[r],v:(s.actualCounts[r]-s.expectedCounts[r])*RARITY_RESALE_VALUES[r]})).sort((a,b)=>b.v-a.v);
+    const positive=changes.find(x=>x.v>0.01),negative=[...changes].reverse().find(x=>x.v<-.01);
+    const detail=x=>escapeHtmlText(x.r)+' — '+Math.abs(x.d).toFixed(1)+' '+(x.d>0?'more':'fewer')+' than expected ('+(x.v>0?'+':'−')+cash(Math.abs(x.v))+')';
+    const high=s.highRarityLuck===null?'No high-rarity expectation for these packs.':'High-rarity count is '+Math.abs(s.highRarityLuck-100).toFixed(1)+'% '+(s.highRarityLuck>=100?'above':'below')+' expectation.';
+    const value=' Total resale value is '+Math.abs(s.weightedLuck-100).toFixed(1)+'% '+(s.weightedLuck>=100?'above':'below')+' expectation.';
+    return '<div class="bg-slate-950/70 border border-slate-800 rounded p-3 text-xs text-slate-300 space-y-1" style="grid-column:1/-1"><div class="font-semibold">Understanding your luck</div><div>'+high+value+'</div>'+(positive?'<div class="text-emerald-400">Largest positive value contribution: '+detail(positive)+'</div>':'')+(negative?'<div class="text-amber-400">Largest negative value contribution: '+detail(negative)+'</div>':'')+'</div>';
 }
