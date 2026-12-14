@@ -28,3 +28,6 @@ Update this document after each verified milestone. Distinguish committed code f
 
 ## Schema verification — 2026-12-14
 User supplied information_schema results: public.cars has only id, name, model_year, rq, rarity, drive_type, tyre_type. car_manager_test.cars has all seven plus guid, rid, is_prize, is_active, image_url, last_updated. Earlier query against public.cars failed because guid does not exist; do not assume production migration applied. Next verify row counts and identifier samples in both schemas before implementing matching. No migration or database writes authorised at this checkpoint.
+
+## Baseline identity verification — 2026-12-14
+User SQL results: public.cars and car_manager_test.cars each contain 5,627 rows. Test has zero populated GUIDs/RIDs, zero prize flags, 5,627 active rows. Existing IDs are name/year based (example AC_3000ME_1979). Source preview has 5,627 packable and 856 prize cars; equal counts do not prove identity. Preserve existing IDs; initial matching must use verified source data, unique exact name/year candidates and explicit conflict review, not automatic fuzzy matching. Obtain actual source JSON and read-only test car export to validate matching and field formats before implementation. No database writes.
