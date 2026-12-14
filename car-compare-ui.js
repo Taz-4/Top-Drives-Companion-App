@@ -42,7 +42,7 @@ function clearHistory(message){
 }
 async function refreshHistory(){
  dismissRollback();const token=++historyGeneration;historyReady=false;lastImport=null;buttons();
- el('history-status').textContent='Loading test import history…';
+ el('history-status').textContent='Loading '+(live?'live':'test')+' import history…';
  try{
  const {data,error}=await db.rpc(rpcName('history'));
  if(token!==historyGeneration)return false;
@@ -70,7 +70,7 @@ async function refreshHistory(){
  return false;
  }
 }
-window.CarManagerHistory={refresh:refreshHistory,reset:()=>clearHistory('Sign in to load test import history.')};
+window.CarManagerHistory={refresh:refreshHistory,reset:()=>clearHistory('Sign in to load '+(live?'live':'test')+' import history.')};
 async function run(){
  if(busy)return;
  const token=++generation;result=null;plan=null;buttons();render();

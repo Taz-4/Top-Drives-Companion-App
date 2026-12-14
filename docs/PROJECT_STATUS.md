@@ -100,3 +100,5 @@ CSV confirms 5627 cars, 15270 pulls, pulls.car_id text without FK, pulls.id bigi
 
 ## Manual production data backup verified
 Owner exported cars and pulls CSVs locally. Direct CSV inspection confirmed 5627 cars (7 columns), 15270 pulls (14 columns), all primary IDs nonempty and unique, no malformed rows. pack_pulls empty, no export needed. CSVs not committed to repository. Data-only backups, not full database/schema restore; no restore rehearsal performed. Production activation remains disabled and release validation outstanding.
+
+Release checklist added in docs/PRODUCTION_RELEASE.md; live history labels corrected. Gate remains false; production approval and validation pending.
