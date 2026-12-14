@@ -70,9 +70,9 @@
           <p class="text-xs text-slate-400">Showing up to 50 matching cars from the uploaded file.</p>
           <ul id="car-import-results" class="space-y-1 max-h-96 overflow-auto"></ul>
           <div class="border-t border-slate-700 pt-4 space-y-3">
-<h3 class="font-bold">Compare against database snapshot</h3>
-<p class="text-sm text-slate-400">Upload the complete Supabase CSV export containing the cars JSON array, or a JSON array of existing cars. No database connection is used.</p>
-<input id="car-compare-file" type="file" accept=".csv,.json" class="block w-full text-sm border border-slate-700 rounded p-3">
+<h3 class="font-bold">Compare against Supabase test database</h3>
+<p class="text-sm text-slate-400">The current test database is retrieved automatically when you upload the source JSON. No database writes.</p>
+<button id="car-compare-refresh" type="button" class="bg-slate-700 rounded px-4 py-2 text-sm">Refresh comparison</button>
 <p id="car-compare-status" role="status" class="text-sm"></p>
 <div id="car-compare-counts" class="grid grid-cols-2 sm:grid-cols-3 gap-2"></div>
 <label for="car-compare-filter" class="block text-sm">Result category</label>
