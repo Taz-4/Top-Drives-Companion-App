@@ -1,0 +1,13 @@
+const {test}=require('node:test');
+const assert=require('node:assert/strict');
+const fs=require('node:fs'),vm=require('node:vm'),path=require('node:path');
+const ctx=vm.createContext({});
+for(const p of ['car-import-preflight.js','car-import-compare.js'])vm.runInContext(fs.readFileSync(path.join(__dirname,'..',p),'utf8'),ctx);
+const {preflight}=ctx.CarImportPreflight,{compare}=ctx.CarImportCompare;
+const raw=(rid,guid='g-'+rid)=>({rid,guid,name:rid,year:2000,rq:40,class:'C',drive:'FWD',tyres:'Standard',prize:false});
+const parse=rows=>preflight(JSON.stringify(rows)).cars;
+test('valid source and prize counts',()=>{const r=preflight(JSON.stringify([raw('a'),{...raw('b'),prize:true}]));assert.equal(r.total,2);assert.equal(r.packable,1);assert.equal(r.prize,1);assert.equal(r.cars[0].rarity,'Super Rare');});
+test('reject malformed, duplicate and invalid source data',()=>{for(const rows of [[],[raw('a'),raw('a')],[raw('a','g'),raw('b','g')],[{...raw('a'),prize:'false'}],[{...raw('a'),rq:-1}],[{...raw('a'),class:'Z'}],[{...raw('a'),guid:''}]])assert.throws(()=>parse(rows));assert.throws(()=>preflight('{'));});
+test('preserve existing identity, identify changes and new cars',()=>{const [a,b]=parse([raw('a'),raw('b')]);const r=compare([a,b],[{...a,id:'historical-id',rq:39}]);assert.equal(r.blocked,false);assert.equal(r.counts.modified,1);assert.equal(r.counts.new,1);assert.equal(r.entries[0].id,'historical-id');assert.equal(r.entries[0].changes[0].field,'rq');});
+test('missing and conflicting identities block import',()=>{const [a,b]=parse([raw('a'),raw('b')]);assert.equal(compare([a],[{...b,id:'b'}]).blocked,true);assert.equal(compare([a,b],[{...a,id:'a',rid:'b'}]).counts.conflict,1);assert.equal(compare([a],[{...a,id:'a'},{id:'second',rid:null,guid:null},{id:'third',rid:null,guid:null}]).blocked,true);assert.throws(()=>compare([a,a],[{...a,id:'a'}]));});
+test('all eight approved legacy aliases preserve IDs',()=>{const pairs=[["Alfa_Romeo_6C_2500_Villa_dEste_1949","Alfa_Romeo_6C_2500_Villa_d'Este_1949"],["Lotus_2-Eleven_Scharged_2007","Lotus_2-Eleven_S'charged_2007"],["Nissan_Silvia_Js_(S13)_1988","Nissan_Silvia_J's_(S13)_1988"],["Nissan_Silvia_Ks_(S14a)_1996","Nissan_Silvia_K's_(S14a)_1996"],["Peugeot_402_Darlmat_1937","Peugeot_402_Darl'mat_1937"],["Plymouth_HEMI_Cuda_1970","Plymouth_HEMI_'Cuda_1970"],["Ram_Dodge_Lil_Red_Express_Truck_1978","Ram_Dodge_Li'l_Red_Express_Truck_1978"],["Vauxhall_Insignia_VXR_Ssport_2016","Vauxhall_Insignia_VXR_S'sport_2016"]];const source=parse(pairs.map(p=>raw(p[1])));const r=compare(source,pairs.map((p,i)=>({...source[i],id:p[0],rid:null,guid:null})));assert.equal(r.blocked,false);assert.equal(r.counts.legacy,8);r.entries.forEach((e,i)=>assert.equal(e.id,pairs[i][0]));});
