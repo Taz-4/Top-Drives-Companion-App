@@ -28,7 +28,7 @@ function calculatePackLuck(variant, rarities) {
 }
 
  // Aggregate complete, known packs only. Exact convolution for up to 25 cards.
-function summarizePackLuck(pulls) {
+function summarizePackLuck(pulls, calculatePercentile=true) {
     const groups=new Map();
     for(const p of pulls) {
         if(p.is_legacy) continue;
@@ -38,6 +38,9 @@ function summarizePackLuck(pulls) {
     }
     let actualValue=0,expectedValue=0,actualHigh=0,expectedHigh=0,excluded=0, included=0;
     const slots=[];
+    const actualCounts=Object.fromEntries(Object.keys(RARITY_RESALE_VALUES).map(r=>[r,0]));
+    const expectedCounts={...actualCounts};
+    const eligiblePulls=[];
     const exclusionReasons={};
     const reject=(type,reason)=>{excluded++;const key=type+' — '+reason;exclusionReasons[key]=(exclusionReasons[key]||0)+1;};
     for(const g of groups.values()){
@@ -48,22 +51,22 @@ function summarizePackLuck(pulls) {
         if(g.length%base.length){reject(type,'Unexpected card count: '+g.length);continue;}
         if(g.some(x=>canonicalPackType(x.pack_type)!==type||variantKey(x)!==variantKey(p)||!Object.hasOwn(RARITY_RESALE_VALUES,x.car_rarity))){reject(type,'Mixed metadata or unknown rarity');continue;}
         if(g.length>1 && (new Set(g.map(x=>Number(x.slot_number))).size!==g.length||g.some(x=>!Number.isInteger(Number(x.slot_number))||Number(x.slot_number)<1||Number(x.slot_number)>g.length))){reject(type,'Missing or invalid slot numbers');continue;}
-        included++;
-        for(const x of g){actualValue+=RARITY_RESALE_VALUES[x.car_rarity];actualHigh+=Number(RARITY_RESALE_VALUES[x.car_rarity]>=12500);}
+        included++;eligiblePulls.push(...g);
+        for(const x of g){actualCounts[x.car_rarity]++;actualValue+=RARITY_RESALE_VALUES[x.car_rarity];actualHigh+=Number(RARITY_RESALE_VALUES[x.car_rarity]>=12500);}
         for(let i=0;i<g.length;i++){
             const s=base[i%base.length];slots.push(s);
-            for(const [rarity,pct] of Object.entries(s)){expectedValue+=RARITY_RESALE_VALUES[rarity]*pct/100; if(RARITY_RESALE_VALUES[rarity]>=12500)expectedHigh+=pct/100;}
+            for(const [rarity,pct] of Object.entries(s)){expectedCounts[rarity]+=pct/100;expectedValue+=RARITY_RESALE_VALUES[rarity]*pct/100; if(RARITY_RESALE_VALUES[rarity]>=12500)expectedHigh+=pct/100;}
         }
     }
     let percentile=null;
-    if(slots.length&&slots.length<=25){
+    if(calculatePercentile&&slots.length&&slots.length<=25){
         let dist=new Map([[0,1]]);
         for(const s of slots){const next=new Map();for(const [v,q] of dist)for(const [rarity,p] of Object.entries(s))if(p>0){const k=v+RARITY_RESALE_VALUES[rarity];next.set(k,(next.get(k)||0)+q*p/100);}dist=next;}
         if(dist.has(actualValue))percentile=100*[...dist].reduce((a,[v,p])=>a+p*(v<actualValue?1:v===actualValue?.5:0),0);
     }
-    const large=slots.length>25?modelLargePercentile(slots,actualValue):{percentile,percentileMethod:slots.length?'exact':null};
+    const large=calculatePercentile&&slots.length>25?modelLargePercentile(slots,actualValue):{percentile,percentileMethod:slots.length?'exact':null};
     percentile=large.percentile;
-    return {percentileMethod:large.percentileMethod,actualValue,expectedValue,actualHigh,expectedHigh,included,excluded,weightedLuck:expectedValue?100*actualValue/expectedValue:null,highRarityLuck:expectedHigh?100*actualHigh/expectedHigh:null,percentile,exclusionReasons,cardCount:slots.length};
+    return {actualCounts,expectedCounts,eligiblePulls,percentileMethod:large.percentileMethod,actualValue,expectedValue,actualHigh,expectedHigh,included,excluded,weightedLuck:expectedValue?100*actualValue/expectedValue:null,highRarityLuck:expectedHigh?100*actualHigh/expectedHigh:null,percentile,exclusionReasons,cardCount:slots.length};
 }
 
 // Fourier inversion on the $125 lattice. For large supports, use a
