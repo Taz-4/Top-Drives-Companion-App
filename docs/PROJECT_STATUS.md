@@ -147,3 +147,7 @@ Owner ran targeted production SQL correcting 29 Steel rarity typos (Commonm to C
 
 ### Statistical luck extension
 Owner corrected final single-card Ceramic Lite to Racing Pack via live app; exclusion warning disappeared. Development model now uses Fourier inversion for >25 cards, full support when feasible, otherwise a circular window at least +/-20 standard deviations (Chebyshev tail bound 0.25%). Four 30-card median-region comparisons against exact convolution agreed within 0.000001 percentile points. UI labels method and retains conditional plain-English exclusion explanation. Browser performance and full-history output still need testing; timeline, scale and duplicate indicators pending. Main unchanged.
+
+
+### Shared probability engine and UI refinement
+Owner confirmed 537 eligible, zero excluded, full-history statistical percentile 41.8 and acceptable loading. Development now exposes eligible actual/expected rarity counts, uses shared model for variance table, bars, calendar high-rarity and timeline high-rarity, and adds dynamic value contributors, neutral typical percentile and scale. Duplicate overview and daily indicators removed. JS syntax checked; synthetic CF plus incomplete Ceramic verifies eligibility/counts. Browser regression pending; timeline metric selector and original CSV audit outstanding. Main and database unchanged.
