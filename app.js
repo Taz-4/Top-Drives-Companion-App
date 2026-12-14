@@ -2185,8 +2185,8 @@ function setLuckTimelineMode(mode) {
                 const expPosPct = Math.min(100, Math.max(0, (expected / globalMax) * 100));
                 const cfg = getRarityClass(rarity);
 
-                const countLabel = hasCardLevelFilter ? `${count}` : `${count} / ${expected.toFixed(1)}`;
-                const expectedMarker = hasCardLevelFilter
+                const countLabel = hasCardLevelFilter ? `${count}` : comparisonCards ? `${count} / ${expected.toFixed(1)}` : '—';
+                const expectedMarker = hasCardLevelFilter || !comparisonCards
                     ? ''
                     : `<div class="absolute top-0 bottom-0 w-0.5 bg-white shadow-[0_0_3px_rgba(0,0,0,0.9)] z-10" style="left: ${expPosPct}%;" title="Expected: ${expected.toFixed(1)}"></div>`;
 
@@ -2219,12 +2219,12 @@ function setLuckTimelineMode(mode) {
                 const actualPct = comparisonCards > 0 ? ((actual / comparisonCards) * 100).toFixed(2) : '0.00';
                 const cfg = getRarityClass(rarity);
 
-                if (hasCardLevelFilter) {
+                if (hasCardLevelFilter || !comparisonCards) {
                     html += `
                         <tr class="hover:bg-slate-800/50 transition">
                             <td class="py-3 px-3 font-medium ${cfg.text}">${rarity}</td>
                             <td class="py-3 px-3 text-right font-mono">${actual}</td>
-                            <td class="py-3 px-3 text-right font-mono">${actualPct}%</td>
+                            <td class="py-3 px-3 text-right font-mono">${comparisonCards ? actualPct + '%' : '—'}</td>
                             <td class="py-3 px-3 text-right font-mono text-slate-500">—</td>
                             <td class="py-3 px-3 text-right font-mono text-slate-500">—</td>
                             <td class="py-3 px-3 text-right font-mono text-slate-500">—</td>
