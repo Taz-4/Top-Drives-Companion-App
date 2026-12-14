@@ -40,6 +40,7 @@ begin
  get diagnostics n=row_count;
  if (select count(*) from car_manager_test.cars)<>total then raise exception 'Final count mismatch'; end if;
  update car_manager_test.car_import_history set status='applied',finished_at=now(),added_count=n,updated_count=u,deactivated_count=0,prize_count=(select count(*) from pg_temp.import_source where is_prize) where id=h;
+ update car_manager_test.car_import_history set details=jsonb_build_object('after_cars',(select jsonb_agg(to_jsonb(c) order by c.id) from car_manager_test.cars c),'after_aliases',alias_rows) where id=h;
  return jsonb_build_object('import_id',h,'added',n,'updated',u,'total',total);
 end; $$;
 revoke all on function public.car_manager_test_import(jsonb,jsonb,text) from public,anon,authenticated;
