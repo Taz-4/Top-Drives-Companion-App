@@ -281,15 +281,16 @@
             <div class="bg-slate-900 border border-slate-700 p-5 rounded-lg space-y-3">
                 <div class="flex flex-wrap justify-between items-baseline gap-2">
                     <div class="space-y-1">
-                        <h3 class="text-sm font-bold text-slate-200 uppercase font-mono tracking-wider">Overall Luck Factor Over Time</h3>
-                        <p class="text-[11px] text-slate-400 font-mono">Cumulative high-rarity luck factor (Legendary, Epic, Ultra Rare actual vs expected) across chronological pack openings. Dashed line = 100% expected baseline.</p>
+                        <h3 class="text-sm font-bold text-slate-200 uppercase font-mono tracking-wider">Luck Over Time</h3>
+                        <p class="text-[11px] text-slate-400 font-mono">Compare luck across eligible pack groups. Dashed line = 100% for quantity/value or 50th percentile for statistical luck. Statistical points are sampled for performance.</p>
                     </div>
                     <div class="flex flex-wrap items-center gap-2">
+                        <label for="luck-metric-select" class="text-[10px] text-slate-400 font-mono">METRIC</label><select id="luck-metric-select" onchange="renderLuckTimelineCanvas(cachedAllPulls)" class="bg-slate-800 border border-slate-700 rounded px-2 py-1 text-xs"><option value="high">High-Rarity Luck</option><option value="weighted">Weighted Rarity Luck</option><option value="statistical">Statistical Luck</option></select>
                         <label for="luck-window-select" class="text-[10px] text-slate-400 font-mono">WINDOW</label>
                         <select id="luck-window-select" onchange="setLuckTimelineMode(this.value)" class="bg-slate-800 border border-slate-700 rounded px-2 py-1 text-[10px] text-slate-100 font-mono focus:outline-none focus:border-emerald-500">
                             <option value="cumulative" selected>Cumulative</option>
                             <option value="rolling20">20-Pack Rolling</option>
-                            <option value="rolling50">50-Pack Rolling</option>
+                            <option value="rolling50">50-Pack Rolling</option><option value="rolling100">100-Pack Rolling</option>
                         </select>
                         <span id="luck-timeline-summary" class="text-xs font-mono text-emerald-400"></span>
                     </div>
