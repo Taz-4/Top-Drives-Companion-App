@@ -211,3 +211,6 @@ PACK_ODDS_DATA["1x Super Rare"] = { "Regular": { "1": { "Super Rare": 100 } }, "
 PACK_ODDS_DATA["1x Ultra Rare"] = { "Regular": { "1": { "Ultra Rare": 100 } }, "Not regular": { "1": { "Ultra Rare": 100 } } };
 PACK_ODDS_DATA["1x Epic"] = { "Regular": { "1": { "Epic": 100 } }, "Not regular": { "1": { "Epic": 100 } } };
 PACK_ODDS_DATA["1x Legendary"] = { "Regular": { "1": { "Legendary": 100 } }, "Not regular": { "1": { "Legendary": 100 } } };
+
+// Owner confirmed identical odds for both Ceramic Lite variants.
+PACK_ODDS_DATA["Ceramic Lite"]["Regular"] = PACK_ODDS_DATA["Ceramic Lite"]["Not regular"];

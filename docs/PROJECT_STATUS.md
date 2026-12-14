@@ -136,3 +136,6 @@ Owner screenshots confirm Analytics and Calendar rendering and four new pack dro
 
 ## Exclusion diagnostic preview
 Owner screenshot shows existing timeline 118.9% (86 actual / 72.3 expected), new eligible summary 107.8% (78 / 72.35). Added read-only exclusion reason breakdown in new summaries; no changes to eligibility or odds. Synthetic unknown and incomplete groups checked. Owner to expand Analytics 'Why packs were excluded' and send counts. Scalable percentile, graph selector and full CSV audit remain pending. No main or database changes.
+
+## Ceramic Lite odds clarification
+Owner diagnostic screenshot: 32 Ceramic Lite Regular missing odds, 10 Steel mixed metadata/unknown rarity, 9 Aluminium one-card groups. Owner confirmed Regular Ceramic Lite has identical odds to Not regular; added explicit variant alias and synthetic five-card test passed. Expected coverage 518/537 pending browser verification. Steel and Aluminium remain excluded pending evidence; no historical data changes. Main unchanged.
