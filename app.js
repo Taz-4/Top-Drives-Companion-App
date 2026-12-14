@@ -1,6 +1,40 @@
 const SUPABASE_URL = "https://rsoiigloqrnxxfjnaxwz.supabase.co";
         const SUPABASE_KEY = "sb_publishable_hwRaYHIp6HAYIUO9HKawSQ_k7eV0pUq";
-        const db = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+        const regressionMode = new URLSearchParams(location.search).get('regression') === '1';
+        const rawDb = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+        const db = regressionMode ? new Proxy(rawDb, {
+            get(target, prop) {
+                if (prop === 'from') return table => {
+                    const builder = target.from(table);
+                    if (table !== 'pulls') return builder;
+                    return new Proxy(builder, {get(obj, key) {
+                        if (['insert','update','delete','upsert'].includes(key)) return () => {throw Error('Pack writes disabled in regression mode');};
+                        const value = obj[key]; return typeof value === 'function' ? value.bind(obj) : value;
+                    }});
+                };
+                const value = target[prop]; return typeof value === 'function' ? value.bind(target) : value;
+            }
+        }) : rawDb;
+        if (regressionMode) {
+            const banner = document.createElement('div');
+            banner.className = 'bg-amber-900 text-white p-3 text-center font-semibold';
+            banner.textContent = 'TEST REGRESSION MODE — test cars only; pack writes blocked';
+            document.body.prepend(banner);
+        }
+        async function regressionCars() {
+            const {data,error} = await db.rpc('car_manager_test_snapshot');
+            if (error) throw error;
+            if (!data || !Array.isArray(data.cars) || data.count !== data.cars.length || !data.count) throw Error('Incomplete test snapshot');
+            return data.cars.filter(c => c.is_prize === false && c.is_active === true);
+        }
+        async function searchEligibleCars(query) {
+            if (!regressionMode) return db.from('cars').select('id, name, rarity, rq').ilike('name', `%${query}%`).order('rq', {ascending:false}).limit(300);
+            try {
+                const cars = await regressionCars();
+                const normalise = value => String(value).toLowerCase().replace(/['’]/g,'');
+                return {data:cars.filter(c=>normalise(c.name).includes(normalise(query))).sort((a,b)=>b.rq-a.rq).slice(0,300),error:null};
+            } catch(error) {return {data:null,error};}
+        }
 
         document.getElementById('date-pulled').valueAsDate = new Date();
 
@@ -575,11 +609,7 @@ async function fetchActivePullHistoryForCars(carRecords) {
 
             suggestions.innerHTML = '<div class="p-2 text-xs text-slate-500">Searching cars...</div>';
             suggestions.classList.remove('hidden'); input.setAttribute('aria-expanded', 'true');
-            const { data, error } = await db.from('cars')
-                .select('id, name, rarity, rq')
-                .ilike('name', `%${query}%`)
-                .order('rq', { ascending: false })
-                .limit(300);
+            const { data, error } = await searchEligibleCars(query);
             if (requestId !== slotSearchRequestIds[slotIndex] || input.value.trim() !== query) return;
             if (error) {
                 suggestions.innerHTML = `<div class="p-2 text-xs text-red-400">Car search failed: ${escapeHtmlText(error.message)}</div>`; return;
@@ -723,6 +753,7 @@ async function fetchActivePullHistoryForCars(carRecords) {
         }
 
         async function fetchAllDatabaseCars() {
+            if (regressionMode) return regressionCars();
             let allCars = [];
             let pageSize = 1000;
             let page = 0;
@@ -2548,11 +2579,7 @@ let packEditTypeDropdown, packEditObtainedDropdown, packEditFlavourDropdown;
             if (query.length < 2) { container.classList.add('hidden'); return; }
             container.innerHTML = '<div class="p-2 text-xs text-slate-500">Searching cars...</div>';
             container.classList.remove('hidden');
-            const { data, error } = await db.from('cars')
-                .select('id, name, rarity, rq')
-                .ilike('name', `%${query}%`)
-                .order('rq', { ascending: false })
-                .limit(300);
+            const { data, error } = await searchEligibleCars(query);
             if (requestId !== editCarSearchRequestId || input.value.trim() !== query) return;
             if (error) {
                 container.innerHTML = `<div class="p-2 text-xs text-red-400">Car search failed: ${escapeHtmlText(error.message)}</div>`; return;
