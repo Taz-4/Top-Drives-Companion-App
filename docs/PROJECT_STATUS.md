@@ -1,0 +1,22 @@
+# Top Drives Companion App — project status
+
+Updated 2026-12-14. Development baseline: 9a462895c560a5a075f12172bbd773c701ec008b.
+
+## Current state
+- main is the production baseline (97f1dbe72e6ad2c600ec02b7d9cb772e0019901c). Work on development; do not merge without user approval.
+- Car Database tab, local JSON validation and searchable preview implemented in car-import-preflight.js and car-import-ui.js. No importer writes implemented. Browser testing pending.
+- SQL draft in docs/car-database-schema-draft.sql. User previously reported cars columns guid, rid, is_prize, is_active, image_url, last_updated and tables car_id_aliases, car_import_backups, car_import_history, cars, pulls. Exact schema and permissions not independently verified; do not rerun migration blindly. Test schema car_manager_test reported in prior handover, verify before use.
+
+## Safety and decisions
+- Preserve existing car IDs and all pulls; legacy pulls remain reference-only. Prize cars belong in master data but not pack eligibility.
+- Preview file locally first; compare with existing cars before any writes. Never infer identity aliases without verification. Do not delete cars.
+- Test isolated from production; existing app may still connect to live Supabase. Do not log/edit packs in a test session unless isolation verified.
+- Import requires authenticated server-side control, atomic writes, audit, backups and tested rollback. Never expose service_role credentials in browser or GitHub. Review security before enabling writes. Repository is public; do not store credentials or private data here.
+
+## Next checkpoint
+1. Verify how development is served without changing production Pages configuration.
+2. Open Car Database tab and upload actual cars_final.json. Record validation result and total/prize/packable counts. Check search and navigation. No SQL needed for this step.
+3. Implement read-only comparison and identity conflict reporting after verifying actual source and existing car schema.
+4. Implement isolated import, backup/rollback tests and security review before production approval.
+
+Update this document after each verified milestone. Distinguish committed code from tested behaviour and user-reported database state.
