@@ -151,3 +151,7 @@ Owner corrected final single-card Ceramic Lite to Racing Pack via live app; excl
 
 ### Shared probability engine and UI refinement
 Owner confirmed 537 eligible, zero excluded, full-history statistical percentile 41.8 and acceptable loading. Development now exposes eligible actual/expected rarity counts, uses shared model for variance table, bars, calendar high-rarity and timeline high-rarity, and adds dynamic value contributors, neutral typical percentile and scale. Duplicate overview and daily indicators removed. JS syntax checked; synthetic CF plus incomplete Ceramic verifies eligibility/counts. Browser regression pending; timeline metric selector and original CSV audit outstanding. Main and database unchanged.
+
+
+### Luck period and timeline release
+Owner approved direct main deployment without another local ZIP. Added overview periods (all, last 100/50/20 logged groups, last 7/30 local calendar days); timeline three metrics and cumulative/20/50/100 eligible-group windows. Statistical graph samples at most about 25 points including latest for performance. Mock canvas synthetic 31-pack test passed all 12 metric/window combinations against model summary. Browser regression for new controls and original odds CSV audit remain outstanding. No database changes.
