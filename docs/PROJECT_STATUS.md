@@ -40,3 +40,6 @@ User confirmed all eight apostrophe discrepancies are solid matches and explaine
 
 ## Comparison engine implementation
 Added car-import-compare.js on development (538b8b5ae483511ae48c8ddb33ec55feb8259fcd). Pure comparison with explicit eight approved mappings, duplicate checks, conflict and missing flags, field-level differences. Not yet wired into UI or executed against full datasets; next run regression tests and connect read-only comparison interface. No writes.
+
+## Browser comparison checkpoint
+User screenshots confirm source validation 6,483 total / 5,627 packable / 856 prize and offline comparison 5,619 modified / 856 new / 8 legacy / 0 unchanged / 0 missing / 0 conflict. Field-level results visible; confirm import disabled. Search/filter interaction not separately verified. User finds two-file snapshot workflow clunky. Final workflow must require only source JSON upload, automatically retrieve current database through authorised read path, compare, review, then authorised atomic backup/import. CSV is temporary test mechanism; remove mandatory snapshot and hardcoded 5,627 baseline restriction before production. Next implement authorised test-schema read path and completeness checks, then controlled import and rollback. No production changes.
