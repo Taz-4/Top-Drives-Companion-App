@@ -55,3 +55,6 @@ User confirmed login and current pack records; persistent session on hosted app 
 
 ## Single-file retrieval verified
 User executed read RPC SQL successfully and browser screenshot confirms automatic retrieval of 5,627 test cars, 5,619 modified, 856 new, 8 legacy, zero missing/conflict/unchanged. No CSV required. Next implement atomic test import and backup; inspect actual test audit/backup table definitions before writing migration. Confirm import remains disabled. Production unchanged.
+
+## Test schema verification
+User confirmed all four table column definitions, history and backup GENERATED ALWAYS identity IDs, cars primary key and partial unique GUID/RID indexes, alias FK and distinct-ID check, history status check and backup FK/count check. Test pulls has identity and primary key. Import must not touch pulls. Ready to implement atomic test importer; no further schema inspection planned.
