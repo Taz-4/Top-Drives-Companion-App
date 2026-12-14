@@ -106,3 +106,6 @@ Release checklist added in docs/PRODUCTION_RELEASE.md; live history labels corre
 Owner approved deployment subject to final validation. Rechecked original CSVs and constraints. Added transactional migration rehearsal ending ROLLBACK and baseline guard. Rehearsal must succeed before committing migration. Production unchanged.
 
 Production migration reported successful by owner following successful rehearsal. Approved production activation enabled; live acceptance pending. Historical data not modified by GitHub deployment.
+
+## First live import succeeded — 2026-12-14
+Owner confirmed live login, historical pulls and analytics visible, initial comparison 5619 modified / 8 legacy / 856 new / zero missing or conflicts. Screenshot confirms live import #1 applied at 14:52:25, 5627 updated, 856 added, 6483 source cars, 856 prize; rollback enabled. Final refreshed comparison and independent production integrity verification pending. Do not roll back live import for testing.
