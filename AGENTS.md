@@ -11,3 +11,5 @@ Read README.md, docs/PROJECT_OVERVIEW.md, docs/DEVELOPMENT_GUIDE.md and the late
 - Group related changes. Give clear YOUR ACTION instructions, exact links, complete SQL scripts rather than manual edits, expected outcomes and a stopping point.
 - Verify changes before claiming success; distinguish code inspection, execution, user-reported results and unresolved checks.
 - Update project status after meaningful checkpoints and overview/guide when durable behaviour changes. Do not claim background work is running.
+
+- Retain the current dark dashboard and usability. Card imagery and possible low-cost public access are exploratory only; do not implement without a separate request. Legacy spreadsheet records are incomplete and manually entered, not valid probability samples.

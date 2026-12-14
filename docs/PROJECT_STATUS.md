@@ -112,3 +112,6 @@ Owner confirmed live login, historical pulls and analytics visible, initial comp
 
 ## Documentation package
 Added README, PROJECT_OVERVIEW, DEVELOPMENT_GUIDE and AGENTS on development. Documentation only; no application or database changes. Source provenance, odds provenance and owner roadmap remain open for clarification. Live import final verification remains outstanding.
+
+## Owner background and product intent
+Owner supplied original spreadsheet motivation, Gemini single-file history, community inspiration, upstream Top Drives Records URL, official odds spreadsheet provenance, legacy data limitations, current design preference and exploratory card imagery/public subscription ideas. Incorporated in PROJECT_OVERVIEW and AGENTS. Date interpreted as 14 December 2026 from contemporaneous history. Documentation only; no new feature or production approval. Final live integrity verification remains outstanding.
