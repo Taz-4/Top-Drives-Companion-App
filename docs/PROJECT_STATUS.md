@@ -159,3 +159,7 @@ Owner approved direct main deployment without another local ZIP. Added overview 
 
 ### Production browser confirmation — 14 December 2026
 Release 6020de6 deployed to main; owner screenshots confirm live period selector (last 30 days: high 103.0%, weighted 96.4%, percentile 44.4), dynamic explanation, pack-tier table and cumulative high-rarity graph 112.5%. Remaining smoke checks: all-time overview, weighted/statistical cumulative endpoints, rolling windows, Calendar, Pack Search and Pack Logger. Original odds CSV cell-by-cell audit outstanding. No further database changes. Next chat should read AGENTS.md and project documentation, inspect current branch heads, and confirm remaining checks before new work.
+
+
+### Production acceptance — 14 December 2026
+Owner confirmed all-time overview (112.5% high, 96.8% weighted, 41.8 percentile), matching weighted/statistical cumulative graph endpoints, rolling windows, Calendar, Pack Logger and Pack Search. Last 20 overview: 150.2%, 111.9%, 80.5 percentile. 537 eligible groups, zero excluded, 2795 cards. Luck release functionally accepted by owner. Remaining independent audit: original pack odds CSV cell-by-cell against odds.js. Minor optional polish: daily contributor text can round a nonzero expected shortfall to '0.0 fewer'; statistical graph colour can differ from neutral typical band. No code or database changes in this checkpoint. Next session: agree priorities before modifying code.
