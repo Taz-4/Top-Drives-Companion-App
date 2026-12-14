@@ -1,0 +1,118 @@
+,,,Weights in percentage,,,,,,
+Pack type,Regular or not regular,Card pull,Legendary,Epic,Ultra Rare,Super Rare,Rare,Uncommon,Common
+Plastic,Regular,1,0,0,0,0,0,15,85
+Plastic,Regular,2,0,0,0,0,0,15,85
+Plastic,Regular,3,0,0,0,0,0,15,85
+Plastic,Regular,4,0,0,0,0,0,15,85
+Plastic,Regular,5,0,0,0,0,1.5,68.5,30
+Plastic,Not regular,1,0,0,0,0,0,0,100
+Plastic,Not regular,2,0,0,0,0,1.25,32,66.75
+Plastic,Not regular,3,0,0,0,0,1.25,32,66.75
+Plastic,Not regular,4,0,0,0,0,1.25,32,66.75
+Plastic,Not regular,5,0,0,0,0,1.25,32,66.75
+Steel,Regular,1,0,0,0,0,1.25,32,66.75
+Steel,Regular,2,0,0,0,0,1.25,32,66.75
+Steel,Regular,3,0,0,0,0,1.25,32,66.75
+Steel,Regular,4,0,0,0,0,1.25,32,66.75
+Steel,Regular,5,0,0,0,1,37.5,61.5,0
+Steel,Not regular,1,0,0,0,0,0,100,0
+Steel,Not regular,2,0,0,0,0,1.25,32,66.75
+Steel,Not regular,3,0,0,0,0,1.25,32,66.75
+Steel,Not regular,4,0,0,0,0,1.25,32,66.75
+Steel,Not regular,5,0,0,0,0,1.25,32,66.75
+Aluminium ,Regular,1,0,0,0,0,2,98,0
+Aluminium ,Regular,2,0,0,0,0,2,98,0
+Aluminium ,Regular,3,0,0,0,0,2,98,0
+Aluminium ,Regular,4,0,0,0,3.5,20,76.5,0
+Aluminium ,Regular,5,0,0,1.5,18.5,80,0,0
+Aluminium ,Not regular,1,0,0,0,0,1.5,98.5,0
+Aluminium ,Not regular,2,0,0,0,0,1.5,98.5,0
+Aluminium ,Not regular,3,0,0,0,0,1.5,98.5,0
+Aluminium ,Not regular,4,0,0,0,3,17.5,79.5,0
+Aluminium ,Not regular,5,0,0,1.25,17.5,81.25,0,0
+Ceramic,Regular,1,0,0,0,0,5,95,0
+Ceramic,Regular,2,0,0,0,0,5,95,0
+Ceramic,Regular,3,0,0,0,2.5,18.5,79,0
+Ceramic,Regular,4,0.1,0.25,0.5,34.15,65,0,0
+Ceramic,Regular,5,0.65,2.5,14,82.85,0,0,0
+Ceramic,Not regular,1,0,0,0,0,5,95,0
+Ceramic,Not regular,2,0,0,0,0,5,95,0
+Ceramic,Not regular,3,0,0,0,1.75,16,82.25,0
+Ceramic,Not regular,4,0.06,0.09,0.33,24,75.52,0,0
+Ceramic,Not regular,5,0.45,2,11,86.55,0,0,0
+Ceramic Lite,Not regular,1,0,0,0,0,5,95,0
+Ceramic Lite,Not regular,2,0,0,0,0,5,95,0
+Ceramic Lite,Not regular,3,0,0,0,0,20,80,0
+Ceramic Lite,Not regular,4,0,0,0,0,100,0,0
+Ceramic Lite,Not regular,5,0.5,2,7.5,90,0,0,0
+Carbon Fibre,Regular,1,0,0,0,2.5,97.5,0,0
+Carbon Fibre,Regular,2,0,0,0,5,95,0,0
+Carbon Fibre,Regular,3,0,0,0,10,90,0,0
+Carbon Fibre,Regular,4,0.5,2.75,7.5,89.25,0,0,0
+Carbon Fibre,Regular,5,2.5,17.75,79.75,0,0,0,0
+Carbon Fibre,Not regular,1,0,0,0,2.5,97.5,0,0
+Carbon Fibre,Not regular,2,0,0,0,5,95,0,0
+Carbon Fibre,Not regular,3,0,0,0,10,90,0,0
+Carbon Fibre,Not regular,4,0.5,2.75,7.5,89.25,0,0,0
+Carbon Fibre,Not regular,5,2.5,17.75,79.75,0,0,0,0
+Super Carbon,Regular,1,0,0,5,0,95,0,0
+Super Carbon,Regular,2,0,0,5,0,95,0,0
+Super Carbon,Regular,3,0,0,5,0,95,0,0
+Super Carbon,Regular,4,0,0,10,90,0,0,0
+Super Carbon,Regular,5,3,20,77,0,0,0,0
+Super Carbon,Not regular,1,0,0,5,0,95,0,0
+Super Carbon,Not regular,2,0,0,5,0,95,0,0
+Super Carbon,Not regular,3,0,0,5,0,95,0,0
+Super Carbon,Not regular,4,0,0,10,90,0,0,0
+Super Carbon,Not regular,5,3,20,77,0,0,0,0
+Platinum,Regular,1,0,0,5,0,95,0,0
+Platinum,Regular,2,0,0,10,90,0,0,0
+Platinum,Regular,3,0,0,10,90,0,0,0
+Platinum,Regular,4,0,0,100,0,0,0,0
+Platinum,Regular,5,5,35,60,0,0,0,0
+Platinum,Not regular,1,0,0,5,0,95,0,0
+Platinum,Not regular,2,0,0,10,90,0,0,0
+Platinum,Not regular,3,0,0,10,90,0,0,0
+Platinum,Not regular,4,0,0,100,0,0,0,0
+Platinum,Not regular,5,5,35,60,0,0,0,0
+Titanium,Regular,1,0,5,0,95,0,0,0
+Titanium,Regular,2,0,5,0,95,0,0,0
+Titanium,Regular,3,0,10,0,90,0,0,0
+Titanium,Regular,4,0,10,90,0,0,0,0
+Titanium,Regular,5,20,80,0,0,0,0,0
+Titanium,Not regular,1,0,5,0,95,0,0,0
+Titanium,Not regular,2,0,5,0,95,0,0,0
+Titanium,Not regular,3,0,10,0,90,0,0,0
+Titanium,Not regular,4,0,10,90,0,0,0,0
+Titanium,Not regular,5,20,80,0,0,0,0,0
+Sapphire,Regular,1,0,5,95,0,0,0,0
+Sapphire,Regular,2,0,10,90,0,0,0,0
+Sapphire,Regular,3,0,10,90,0,0,0,0
+Sapphire,Regular,4,0,100,0,0,0,0,0
+Sapphire,Regular,5,35,65,0,0,0,0,0
+Sapphire,Not regular,1,0,5,95,0,0,0,0
+Sapphire,Not regular,2,0,10,90,0,0,0,0
+Sapphire,Not regular,3,0,10,90,0,0,0,0
+Sapphire,Not regular,4,0,100,0,0,0,0,0
+Sapphire,Not regular,5,35,65,0,0,0,0,0
+Diamond,Regular,1,5,0,95,0,0,0,0
+Diamond,Regular,2,5,0,95,0,0,0,0
+Diamond,Regular,3,5,0,95,0,0,0,0
+Diamond,Regular,4,10,90,0,0,0,0,0
+Diamond,Regular,5,100,0,0,0,0,0,0
+Diamond,Not regular,1,5,0,95,0,0,0,0
+Diamond,Not regular,2,5,0,95,0,0,0,0
+Diamond,Not regular,3,5,0,95,0,0,0,0
+Diamond,Not regular,4,10,90,0,0,0,0,0
+Diamond,Not regular,5,100,0,0,0,0,0,0
+Black Diamond,Regular,1,5,0,95,0,0,0,0
+Black Diamond,Regular,2,5,0,95,0,0,0,0
+Black Diamond,Regular,3,10,90,0,0,0,0,0
+Black Diamond,Regular,4,50,50,0,0,0,0,0
+Black Diamond,Regular,5,100,0,0,0,0,0,0
+Black Diamond,Not regular,1,5,0,95,0,0,0,0
+Black Diamond,Not regular,2,5,0,95,0,0,0,0
+Black Diamond,Not regular,3,10,90,0,0,0,0,0
+Black Diamond,Not regular,4,50,50,0,0,0,0,0
+Black Diamond,Not regular,5,100,0,0,0,0,0,0
+Racing Pack,Regular,1,0.5,1.5,8,30,60,0,0
