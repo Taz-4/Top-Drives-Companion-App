@@ -1,5 +1,10 @@
 -- REVIEW ONLY: production deployment requires explicit approval and verified external backup.
 BEGIN;
+SET LOCAL lock_timeout = '10s';
+LOCK TABLE public.cars, public.pulls, public.pack_pulls IN SHARE ROW EXCLUSIVE MODE;
+DO $ BEGIN
+ IF (SELECT count(*) FROM public.cars) <> 5627 OR (SELECT count(*) FROM public.pulls) <> 15270 OR (SELECT count(*) FROM public.pack_pulls) <> 0 THEN RAISE EXCEPTION 'Production baseline changed; stop and refresh backup'; END IF;
+END $;
 -- Car Database Manager: DRAFT schema migration, reviewed against Supabase CSV exports.
 -- NOT EXECUTED. Do not run against the live database until the importer and rollback process are tested.
 -- This migration NEVER modifies public.pulls and NEVER deletes or overwrites car records.
