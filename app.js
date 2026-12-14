@@ -1,5 +1,6 @@
 const SUPABASE_URL = "https://rsoiigloqrnxxfjnaxwz.supabase.co";
         const SUPABASE_KEY = "sb_publishable_hwRaYHIp6HAYIUO9HKawSQ_k7eV0pUq";
+        const productionUploader = false; // Release gate: enable only in approved production deployment.
         const regressionMode = new URLSearchParams(location.search).get('regression') === '1';
         const rawDb = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
         const db = regressionMode ? new Proxy(rawDb, {
@@ -22,13 +23,13 @@ const SUPABASE_URL = "https://rsoiigloqrnxxfjnaxwz.supabase.co";
             document.body.prepend(banner);
         }
         async function regressionCars() {
-            const {data,error} = await db.rpc('car_manager_test_snapshot');
+            const {data,error} = await db.rpc(productionUploader && !regressionMode ? 'car_manager_snapshot' : 'car_manager_test_snapshot');
             if (error) throw error;
             if (!data || !Array.isArray(data.cars) || data.count !== data.cars.length || !data.count) throw Error('Incomplete test snapshot');
             return data.cars.filter(c => c.is_prize === false && c.is_active === true);
         }
         async function searchEligibleCars(query) {
-            if (!regressionMode) return db.from('cars').select('id, name, rarity, rq').ilike('name', `%${query}%`).order('rq', {ascending:false}).limit(300);
+            if (!regressionMode && !productionUploader) return db.from('cars').select('id, name, rarity, rq').ilike('name', `%${query}%`).order('rq', {ascending:false}).limit(300);
             try {
                 const cars = await regressionCars();
                 const normalise = value => String(value).toLowerCase().replace(/['’]/g,'');
@@ -753,7 +754,7 @@ async function fetchActivePullHistoryForCars(carRecords) {
         }
 
         async function fetchAllDatabaseCars() {
-            if (regressionMode) return regressionCars();
+            if (regressionMode || productionUploader) return regressionCars();
             let allCars = [];
             let pageSize = 1000;
             let page = 0;

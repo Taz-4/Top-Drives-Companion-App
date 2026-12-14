@@ -91,3 +91,6 @@ User confirmed regression banner, historical pulls visible, Nissan Silvia J's (S
 
 ## Invalid source protection verified — 2026-12-14
 User confirmed invalid JSON object rejected with Expected a non-empty car array, import disabled, #4 remains applied, valid source re-upload restores 6483 unchanged and zero differences. No writes performed. Next read-only grants/RLS audit of public and test schemas and RPC permissions; edit/analytics regression and additional server-side negative checks remain. No production changes authorised.
+
+## Production preparation draft — 2026-12-14
+Security audit: all eight tables RLS enabled; public pulls permissive anonymous CRUD and broad grants including TRUNCATE; public cars public read and broad grants; pack_pulls empty. Production baseline 5627 cars, 15270 pulls. Four test RPCs deny anon execute and allow authenticated with owner check. Draft production SQL and gated UI prepared; gate remains false. SQL not executed or validated against production. Before approval inspect actual pulls FK/type, sequence privileges, views/dependencies, verify external backup, test release and explicit confirmation, ensure rollback cannot remove referenced cars. No production changes.

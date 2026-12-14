@@ -1,4 +1,6 @@
 (() => {
+const live=productionUploader && !regressionMode;
+const rpcName=s=>'car_manager_'+(live?'':'test_')+s;
 const el=k=>document.getElementById('car-compare-'+k);
 const source=document.getElementById('car-import-file');
 let result=null, generation=0, plan=null, busy=false, lastImport=null;
@@ -7,7 +9,7 @@ const rollbackDialog=document.createElement('dialog');
 rollbackDialog.className='bg-slate-800 text-white rounded p-5 max-w-md border border-slate-600';
 const rollbackMessage=document.createElement('p');
 const rollbackCancel=document.createElement('button');rollbackCancel.type='button';rollbackCancel.textContent='Cancel';rollbackCancel.className='bg-slate-600 rounded px-4 py-2 mt-4 mr-2';
-const rollbackConfirm=document.createElement('button');rollbackConfirm.type='button';rollbackConfirm.textContent='Confirm TEST rollback';rollbackConfirm.className='bg-orange-700 rounded px-4 py-2 mt-4';
+const rollbackConfirm=document.createElement('button');rollbackConfirm.type='button';rollbackConfirm.textContent=live?'Confirm LIVE rollback':'Confirm TEST rollback';rollbackConfirm.className='bg-orange-700 rounded px-4 py-2 mt-4';
 rollbackDialog.append(rollbackMessage,rollbackCancel,rollbackConfirm);document.body.append(rollbackDialog);
 let pendingRollback=null;
 rollbackCancel.addEventListener('click',()=>rollbackDialog.close());
@@ -42,7 +44,7 @@ async function refreshHistory(){
  dismissRollback();const token=++historyGeneration;historyReady=false;lastImport=null;buttons();
  el('history-status').textContent='Loading test import history…';
  try{
- const {data,error}=await db.rpc('car_manager_test_history');
+ const {data,error}=await db.rpc(rpcName('history'));
  if(token!==historyGeneration)return false;
  if(error)throw error;
  if(!data||!Array.isArray(data.imports)||!(data.latest_applied_id===null||Number.isSafeInteger(data.latest_applied_id)))
@@ -61,7 +63,7 @@ async function refreshHistory(){
  }
  if(!data.imports.length){const li=document.createElement('li');li.textContent='No imports recorded.';historyRows.append(li);}
  lastImport=data.latest_applied_id;historyReady=true;
- el('history-status').textContent=lastImport===null?'History current. No applied import available for rollback.':'History current. Latest applied TEST import: #'+lastImport+'.';
+ el('history-status').textContent=lastImport===null?'History current. No applied import available for rollback.':'History current. Latest applied '+(live?'LIVE':'TEST')+' import: #'+lastImport+'.';
  buttons();return true;
  }catch(e){
  if(token===historyGeneration){clearHistory('History unavailable: '+(e.message||String(e))+'. Import and rollback disabled.');}
@@ -79,33 +81,33 @@ async function run(){
  if(a.size>30*1024*1024)throw Error('File exceeds 30 MB');
  const incoming=CarImportPreflight.preflight(await a.text()).cars;
  if(token!==generation)return;
- el('status').textContent='Retrieving current test database…';
- const {data,error}=await db.rpc('car_manager_test_snapshot');
+ el('status').textContent='Retrieving current '+(live?'live':'test')+' database…';
+ const {data,error}=await db.rpc(rpcName('snapshot'));
  if(token!==generation)return;
  if(error)throw error;
  if(!data||!Array.isArray(data.cars)||!Number.isSafeInteger(data.count)||data.count!==data.cars.length||data.count===0)throw Error('Incomplete or empty database snapshot');
  result=CarImportCompare.compare(incoming,data.cars);
  plan={p_before:data.cars,p_source:incoming,p_name:a.name};buttons();
- el('status').textContent='Retrieved '+data.count.toLocaleString('en-GB')+' test cars. '+(result.blocked?'Missing cars or conflicts require review.':'Comparison complete. No database changes made.');
+ el('status').textContent='Retrieved '+data.count.toLocaleString('en-GB')+(live?' live cars. ':' test cars. ')+(result.blocked?'Missing cars or conflicts require review.':'Comparison complete. No database changes made.');
  render();
  }catch(e){if(token===generation)el('status').textContent='Comparison failed: '+e.message;}
 }
 el('confirm').addEventListener('click',async()=>{
  if(busy||!historyReady||!plan||result.blocked)return;
- if(!window.confirm('Apply reviewed changes to the TEST database only?'))return;
+ if(!window.confirm('Apply reviewed changes to the '+(live?'LIVE production':'TEST')+' database?'))return;
  busy=true;clearHistory('Import in progress. History will refresh afterwards.');buttons();
  try{
- const {data,error}=await db.rpc('car_manager_test_import',plan);
+ const {data,error}=await db.rpc(rpcName('import'),plan);
  if(error)throw error;
  plan=null;result=null;render();
- el('status').textContent='Test import '+data.import_id+' applied: '+data.updated+' updated, '+data.added+' added. Refresh comparison to verify.';
+ el('status').textContent=(live?'Live import ':'Test import ')+data.import_id+' applied: '+data.updated+' updated, '+data.added+' added. Refresh comparison to verify.';
  }catch(e){plan=null;result=null;render();el('status').textContent='Import failed or response lost: '+e.message+'. Refresh comparison before retrying.';}
  finally{await refreshHistory();busy=false;buttons();}
 });
 el('rollback').addEventListener('click',async()=>{
  if(busy||!historyReady||lastImport===null)return;
  pendingRollback=lastImport;
- rollbackMessage.textContent='Roll back TEST import #'+pendingRollback+'? This restores the test car database to its pre-import backup, reversing that import’s car changes. Production and pack logs are not affected.';
+ rollbackMessage.textContent='Roll back '+(live?'LIVE':'TEST')+' import #'+pendingRollback+'? This restores the car database to its pre-import backup. Pack logs are not modified.';
  rollbackDialog.showModal();rollbackCancel.focus();
 });
 rollbackConfirm.addEventListener('click',async()=>{
@@ -114,12 +116,13 @@ rollbackConfirm.addEventListener('click',async()=>{
  dismissRollback();
  busy=true;clearHistory('Rollback in progress. History will refresh afterwards.');buttons();
  try{
- const {data,error}=await db.rpc('car_manager_test_rollback',{p_import_id:rollbackId});
+ const {data,error}=await db.rpc(rpcName('rollback'),{p_import_id:rollbackId});
  if(error)throw error;
  plan=null;result=null;render();el('status').textContent='Rollback complete: '+data.restored+' cars restored. Refresh comparison to verify.';
  }catch(e){plan=null;result=null;render();el('status').textContent='Rollback failed or response lost: '+e.message+'. Refresh comparison before importing again.';}
  finally{await refreshHistory();busy=false;buttons();}
 });
+if(live){el('confirm').textContent='Confirm LIVE import';el('rollback').textContent='Rollback last LIVE import';document.querySelectorAll('[data-live-label]').forEach(n=>n.textContent=n.dataset.liveLabel);}
 buttons();
 el('history-refresh').addEventListener('click',()=>{if(!busy)refreshHistory();});
 source.addEventListener('change',run);el('refresh').addEventListener('click',run);
