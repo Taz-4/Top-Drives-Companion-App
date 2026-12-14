@@ -97,3 +97,6 @@ Security audit: all eight tables RLS enabled; public pulls permissive anonymous 
 
 ## Production preflight reviewed
 CSV confirms 5627 cars, 15270 pulls, pulls.car_id text without FK, pulls.id bigint identity BY DEFAULT, pack_pulls FK ON DELETE SET NULL, no public views or ordinary sequences reported. Draft rollback now checks both pull tables; identity sequence resolved dynamically. Production gate remains false. External backup and release testing still required; no SQL executed.
+
+## Manual production data backup verified
+Owner exported cars and pulls CSVs locally. Direct CSV inspection confirmed 5627 cars (7 columns), 15270 pulls (14 columns), all primary IDs nonempty and unique, no malformed rows. pack_pulls empty, no export needed. CSVs not committed to repository. Data-only backups, not full database/schema restore; no restore rehearsal performed. Production activation remains disabled and release validation outstanding.
