@@ -1221,7 +1221,7 @@ function setLuckTimelineMode(mode) {
                 const actualPct = (probabilityCards ? actual / probabilityCards * 100 : 0).toFixed(2);
                 const expected = expectedCounts[rarity] || 0;
                 const expectedPct = (probabilityCards ? expected / probabilityCards * 100 : 0).toFixed(2);
-                const variance = (parseFloat(actualPct) - parseFloat(expectedPct)).toFixed(2);
+                const variance = (probabilityCards ? (actual - expected) / probabilityCards * 100 : 0).toFixed(2);
                 const varColor = variance >= 0 ? 'text-emerald-400' : 'text-red-400';
                 const cfg = getRarityClass(rarity);
 
@@ -1237,7 +1237,7 @@ function setLuckTimelineMode(mode) {
                         <td class="py-3 px-3 text-right font-mono">${actualPct}%</td>
                         <td class="py-3 px-3 text-right font-mono text-slate-400">${expected.toFixed(1)}</td>
                         <td class="py-3 px-3 text-right font-mono text-slate-400">${expectedPct}%</td>
-                        <td class="py-3 px-3 text-right font-mono ${varColor}">${variance > 0 ? '+' : ''}${variance}%</td>
+                        <td class="py-3 px-3 text-right font-mono ${varColor}">${variance > 0 ? '+' : ''}${variance}</td>
                     </tr>
                 `;
             });
@@ -2151,15 +2151,23 @@ function setLuckTimelineMode(mode) {
                 oddsNote.classList.add('hidden');
             }
 
-            const actualCounts = { "Legendary": 0, "Epic": 0, "Ultra Rare": 0, "Super Rare": 0, "Rare": 0, "Uncommon": 0, "Common": 0 };
-            sortedFilteredPulls.forEach(pull => {
+            const probability = hasCardLevelFilter ? null : summarizePackLuck(sortedFilteredPulls, false);
+            const comparisonCards = probability ? probability.cardCount : totalCards;
+            const actualCounts = probability ? probability.actualCounts : { "Legendary": 0, "Epic": 0, "Ultra Rare": 0, "Super Rare": 0, "Rare": 0, "Uncommon": 0, "Common": 0 };
+            if (hasCardLevelFilter) sortedFilteredPulls.forEach(pull => {
                 const r = pull.car_rarity;
                 if (actualCounts[r] !== undefined) actualCounts[r]++;
             });
 
             const expectedCounts = hasCardLevelFilter
                 ? { "Legendary": 0, "Epic": 0, "Ultra Rare": 0, "Super Rare": 0, "Rare": 0, "Uncommon": 0, "Common": 0 }
-                : computeExpectedCountsForPulls(sortedFilteredPulls);
+                : probability.expectedCounts;
+            if (probability && probability.excluded) {
+                oddsNote.textContent = `${probability.excluded} pack(s) excluded from odds comparison; ${comparisonCards} of ${totalCards} matching cards eligible. All matching records remain below.`;
+                oddsNote.classList.remove('hidden');
+            } else {
+                oddsNote.textContent = 'Card-level filters active (expected odds omitted)';
+            }
 
             const rarities = ["Legendary", "Epic", "Ultra Rare", "Super Rare", "Rare", "Uncommon", "Common"];
 
@@ -2208,7 +2216,7 @@ function setLuckTimelineMode(mode) {
             let html = '';
             rarities.forEach(rarity => {
                 const actual = actualCounts[rarity];
-                const actualPct = totalCards > 0 ? ((actual / totalCards) * 100).toFixed(2) : '0.00';
+                const actualPct = comparisonCards > 0 ? ((actual / comparisonCards) * 100).toFixed(2) : '0.00';
                 const cfg = getRarityClass(rarity);
 
                 if (hasCardLevelFilter) {
@@ -2224,8 +2232,8 @@ function setLuckTimelineMode(mode) {
                     `;
                 } else {
                     const expected = expectedCounts[rarity] || 0;
-                    const expectedPct = totalCards > 0 ? ((expected / totalCards) * 100).toFixed(2) : '0.00';
-                    const variance = (parseFloat(actualPct) - parseFloat(expectedPct)).toFixed(2);
+                    const expectedPct = comparisonCards > 0 ? ((expected / comparisonCards) * 100).toFixed(2) : '0.00';
+                    const variance = (comparisonCards ? (actual - expected) / comparisonCards * 100 : 0).toFixed(2);
                     const varColor = variance >= 0 ? 'text-emerald-400' : 'text-red-400';
 
                     html += `
@@ -2235,7 +2243,7 @@ function setLuckTimelineMode(mode) {
                             <td class="py-3 px-3 text-right font-mono">${actualPct}%</td>
                             <td class="py-3 px-3 text-right font-mono text-slate-400">${expected.toFixed(1)}</td>
                             <td class="py-3 px-3 text-right font-mono text-slate-400">${expectedPct}%</td>
-                            <td class="py-3 px-3 text-right font-mono ${varColor}">${variance > 0 ? '+' : ''}${variance}%</td>
+                            <td class="py-3 px-3 text-right font-mono ${varColor}">${variance > 0 ? '+' : ''}${variance}</td>
                         </tr>
                     `;
                 }
