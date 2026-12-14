@@ -1085,7 +1085,7 @@ function setLuckTimelineMode(mode) {
                 document.getElementById('stat-packs-subtitle').textContent = 'Packs opened';
                 document.getElementById('stat-this-week').textContent = '0';
                 document.getElementById('stat-best-pull').innerHTML = '<div class="text-slate-500 text-xs">None</div>';
-                document.getElementById('stat-luck-factor').textContent = '100.0%';
+
                 document.getElementById('rarity-bars-container').innerHTML = '<div class="text-xs text-slate-500 text-center py-4">No data</div>';
                 document.getElementById('top-cards-table-body').innerHTML = '<tr><td colspan="5" class="p-4 text-center text-slate-500">No data</td></tr>';
                 renderLuckTimelineCanvas([]);
@@ -1265,13 +1265,6 @@ function setLuckTimelineMode(mode) {
 
             tbody.innerHTML = html;
 
-            let luckFactor = 100;
-            if (totalExpectedHighRarity > 0) {
-                luckFactor = ((totalActualHighRarity / totalExpectedHighRarity) * 100).toFixed(1);
-            }
-            const luckEl = document.getElementById('stat-luck-factor');
-            luckEl.textContent = `${luckFactor}%`;
-            luckEl.className = `text-2xl font-bold font-mono ${luckFactor >= 100 ? 'text-emerald-400' : 'text-amber-400'}`;
         }
 
         function getRarityColorForRq(rq) {
@@ -1763,7 +1756,7 @@ function setLuckTimelineMode(mode) {
             const badgeEl = document.getElementById('selected-day-badge');
             const pillsContainer = document.getElementById('selected-day-pills');
             const cardsContainer = document.getElementById('selected-day-cards-list');
-            const luckValEl = document.getElementById('selected-day-luck-value');
+
 
             const packSummary = summarizeDayPacks(allDayPulls);
             document.getElementById('selected-day-pack-total').textContent = packSummary.total + (packSummary.total === 1 ? ' pack' : ' packs');
@@ -1772,14 +1765,6 @@ function setLuckTimelineMode(mode) {
                 : '<span class="text-xs text-slate-500">No packs logged</span>';
 
             renderPackLuckSummary('calendar-luck-summary', allDayPulls);
-            const dayLuck = calcHighRarityLuck(allDayPulls);
-            if (dayLuck.pct === null) {
-                luckValEl.textContent = '— (0.0 exp)';
-                luckValEl.className = 'font-bold text-slate-400';
-            } else {
-                luckValEl.textContent = `${dayLuck.pct.toFixed(1)}% (${dayLuck.actualHigh}/${dayLuck.expectedHigh.toFixed(1)})`;
-                luckValEl.className = `font-bold ${dayLuck.pct >= 100 ? 'text-emerald-400' : 'text-amber-400'}`;
-            }
 
             if (filteredDayPulls.length === 0) {
                 badgeEl.textContent = allDayPulls.length ? "Filtered" : "No Pulls";
@@ -2756,7 +2741,7 @@ function renderPackLuckSummary(id,pulls){
     const cash=v=>'$'+v.toLocaleString('en-GB',{maximumFractionDigits:2});
     const metric=(name,value,baseline,description,detail,suffix='%')=>{
         const color=value===null||(baseline===50&&value>=25&&value<75)||Math.abs(value-baseline)<0.05?'text-slate-300':value>baseline?'text-emerald-400':'text-amber-400';
-        return '<div class="bg-slate-950/70 border border-slate-800 rounded p-3 space-y-1"><div class="text-xs font-semibold text-slate-200">'+name+'</div><div class="text-xl font-bold font-mono '+color+'">'+(value===null?'N/A':value.toFixed(1)+suffix)+'</div><div class="text-xs text-slate-400">'+description+'</div><div class="text-[11px] text-slate-500">'+detail+'</div></div>';
+        return '<div class="bg-slate-950/70 border border-slate-800 rounded p-3 space-y-1"><div class="text-xs font-semibold text-slate-200">'+name+'</div><div class="text-xl font-bold font-mono '+color+'">'+(value===null?'N/A':value.toFixed(1)+suffix)+'</div><div class="text-xs text-slate-400">'+description+'</div><div class="text-[11px] text-slate-500">'+detail+'</div>'+(baseline===50&&value!==null?percentileScale(value):'')+'</div>';
     };
     const luckBand=p=>p<5?'Extremely unlucky':p<25?'Unlucky':p<75?'Typical luck':p<95?'Lucky':'Exceptionally lucky';
     el.innerHTML=metric('High-Rarity Luck',s.highRarityLuck,100,'Ultra Rares, Epics and Legendaries received compared with the expected number.',s.expectedHigh?s.actualHigh+' received / '+s.expectedHigh.toFixed(2)+' expected':'No positive high-rarity expectation.')+
@@ -2774,4 +2759,8 @@ function luckExplanation(s,cash){
     const high=s.highRarityLuck===null?'No high-rarity expectation for these packs.':'High-rarity count is '+Math.abs(s.highRarityLuck-100).toFixed(1)+'% '+(s.highRarityLuck>=100?'above':'below')+' expectation.';
     const value=' Total resale value is '+Math.abs(s.weightedLuck-100).toFixed(1)+'% '+(s.weightedLuck>=100?'above':'below')+' expectation.';
     return '<div class="bg-slate-950/70 border border-slate-800 rounded p-3 text-xs text-slate-300 space-y-1" style="grid-column:1/-1"><div class="font-semibold">Understanding your luck</div><div>'+high+value+'</div>'+(positive?'<div class="text-emerald-400">Largest positive value contribution: '+detail(positive)+'</div>':'')+(negative?'<div class="text-amber-400">Largest negative value contribution: '+detail(negative)+'</div>':'')+'</div>';
+}
+
+function percentileScale(p){
+    return '<div class="pt-2" role="img" aria-label="Percentile '+p.toFixed(1)+' on a scale from 0 to 100"><div style="position:relative;height:8px;border-radius:4px;background:linear-gradient(to right,#b91c1c 0% 5%,#b45309 5% 25%,#64748b 25% 75%,#15803d 75% 95%,#047857 95% 100%)"><span style="position:absolute;left:'+Math.max(0,Math.min(100,p))+'%;top:-3px;height:14px;width:3px;background:white;transform:translateX(-50%)"></span></div><div class="flex justify-between text-[10px] text-slate-400"><span>0</span><span>50</span><span>100</span></div></div>';
 }
