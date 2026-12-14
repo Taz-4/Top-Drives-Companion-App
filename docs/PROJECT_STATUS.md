@@ -25,3 +25,6 @@ Update this document after each verified milestone. Distinguish committed code f
 - GitHub Pages serves main/root. Former preview repository redirects to current repo; local extracted development ZIP used for testing.
 - User screenshot confirms JSON validation passed: 6,483 total, 5,627 packable, 856 prize. Import disabled; no database writes by preview. Search interaction not separately verified.
 - Source filenames may vary; validate JSON contents, not exact filename. Next: read-only database identity comparison.
+
+## Schema verification — 2026-12-14
+User supplied information_schema results: public.cars has only id, name, model_year, rq, rarity, drive_type, tyre_type. car_manager_test.cars has all seven plus guid, rid, is_prize, is_active, image_url, last_updated. Earlier query against public.cars failed because guid does not exist; do not assume production migration applied. Next verify row counts and identifier samples in both schemas before implementing matching. No migration or database writes authorised at this checkpoint.
