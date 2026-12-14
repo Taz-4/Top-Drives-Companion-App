@@ -1075,7 +1075,7 @@ function setLuckTimelineMode(mode) {
             tbody.innerHTML = '<tr><td colspan="6" class="p-4 text-center text-slate-500">Fetching active records from database...</td></tr>';
 
             const allData = await fetchAllDatabasePulls();
-            renderPackLuckSummary('analytics-luck-summary', allData);
+            renderAnalyticsLuckPeriod(allData);
 
             if (allData.length === 0) {
                 cachedAnalyticsCarCounts = [];
@@ -2763,4 +2763,19 @@ function luckExplanation(s,cash){
 
 function percentileScale(p){
     return '<div class="pt-2" role="img" aria-label="Percentile '+p.toFixed(1)+' on a scale from 0 to 100"><div style="position:relative;height:8px;border-radius:4px;background:linear-gradient(to right,#b91c1c 0% 5%,#b45309 5% 25%,#64748b 25% 75%,#15803d 75% 95%,#047857 95% 100%)"><span style="position:absolute;left:'+Math.max(0,Math.min(100,p))+'%;top:-3px;height:14px;width:3px;background:white;transform:translateX(-50%)"></span></div><div class="flex justify-between text-[10px] text-slate-400"><span>0</span><span>50</span><span>100</span></div></div>';
+}
+
+function renderAnalyticsLuckPeriod(pulls=cachedAllPulls){
+    const period=document.getElementById('luck-period-select')?.value||'all';
+    const groups=new Map();
+    for(const p of pulls){if(p.is_legacy)continue;const key=p.pack_group_id?'group:'+p.pack_group_id:'row:'+p.id;if(!groups.has(key))groups.set(key,[]);groups.get(key).push(p);}
+    const ordered=[...groups.values()].sort((a,b)=>String(a[0].date||'').localeCompare(String(b[0].date||''))||String(a[0].created_at||'').localeCompare(String(b[0].created_at||''))||String(a[0].id).localeCompare(String(b[0].id),undefined,{numeric:true}));
+    let selected=ordered;
+    if(period.endsWith('d')){
+        const cutoff=new Date();cutoff.setDate(cutoff.getDate()-Number(period.slice(0,-1))+1);
+        const dateKey=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+        const start=dateKey(cutoff),end=dateKey(new Date());
+        selected=ordered.filter(g=>g[0].date>=start&&g[0].date<=end);
+    }else if(period!=='all')selected=ordered.slice(-Number(period));
+    renderPackLuckSummary('analytics-luck-summary',selected.flat());
 }
