@@ -155,3 +155,7 @@ Owner confirmed 537 eligible, zero excluded, full-history statistical percentile
 
 ### Luck period and timeline release
 Owner approved direct main deployment without another local ZIP. Added overview periods (all, last 100/50/20 logged groups, last 7/30 local calendar days); timeline three metrics and cumulative/20/50/100 eligible-group windows. Statistical graph samples at most about 25 points including latest for performance. Mock canvas synthetic 31-pack test passed all 12 metric/window combinations against model summary. Browser regression for new controls and original odds CSV audit remain outstanding. No database changes.
+
+
+### Production browser confirmation — 14 December 2026
+Release 6020de6 deployed to main; owner screenshots confirm live period selector (last 30 days: high 103.0%, weighted 96.4%, percentile 44.4), dynamic explanation, pack-tier table and cumulative high-rarity graph 112.5%. Remaining smoke checks: all-time overview, weighted/statistical cumulative endpoints, rolling windows, Calendar, Pack Search and Pack Logger. Original odds CSV cell-by-cell audit outstanding. No further database changes. Next chat should read AGENTS.md and project documentation, inspect current branch heads, and confirm remaining checks before new work.
