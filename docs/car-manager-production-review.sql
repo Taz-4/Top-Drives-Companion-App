@@ -153,7 +153,7 @@ returns jsonb language plpgsql security definer set search_path='' as $$
 declare h public.car_import_history%rowtype; b public.car_import_backups%rowtype; current_cars jsonb; current_aliases jsonb;
 begin
  if auth.uid() is distinct from '406845e4-dab1-45cb-9936-ff0f7966ffca'::uuid then raise exception 'Access denied'; end if;
- lock table public.cars, public.car_id_aliases, public.pulls in share row exclusive mode;
+ lock table public.cars, public.car_id_aliases, public.pulls, public.pack_pulls in share row exclusive mode;
  select * into h from public.car_import_history where id=p_import_id and status='applied';
  if not found or p_import_id is distinct from (select max(id) from public.car_import_history where status='applied') then raise exception 'Only latest applied import can be restored'; end if;
  select * into strict b from public.car_import_backups where import_id=p_import_id;
@@ -162,6 +162,7 @@ begin
  if current_cars is distinct from h.details->'after_cars' or current_aliases is distinct from h.details->'after_aliases' then raise exception 'Database changed since import; rollback blocked'; end if;
  -- Block removal of any newly added car referenced by a historical pull.
  if exists(select 1 from public.pulls p join public.cars c on c.id=p.car_id where not exists(select 1 from jsonb_populate_recordset(null::public.cars,b.cars_snapshot) s where s.id=c.id)) then raise exception 'Rollback blocked: newly added cars are referenced by pack logs'; end if;
+ if exists(select 1 from public.pack_pulls p join public.cars c on c.id=p.car_id where not exists(select 1 from jsonb_populate_recordset(null::public.cars,b.cars_snapshot) s where s.id=c.id)) then raise exception 'Rollback blocked: legacy pack reference'; end if;
  delete from public.cars c where not exists(select 1 from jsonb_populate_recordset(null::public.cars,b.cars_snapshot) s where s.id=c.id);
  update public.cars c set name=s.name,model_year=s.model_year,rq=s.rq,rarity=s.rarity,drive_type=s.drive_type,tyre_type=s.tyre_type,guid=s.guid,rid=s.rid,is_prize=s.is_prize,is_active=s.is_active,image_url=s.image_url,last_updated=s.last_updated
  from jsonb_populate_recordset(null::public.cars,b.cars_snapshot) s where c.id=s.id;
@@ -189,6 +190,12 @@ DO $$ DECLARE p record; BEGIN
  END LOOP;
 END $$;
 REVOKE ALL ON public.cars,public.pulls,public.pack_pulls FROM PUBLIC,anon,authenticated;
+DO $ DECLARE seq text; BEGIN
+ seq := pg_get_serial_sequence('public.pulls','id');
+ IF seq IS NULL THEN RAISE EXCEPTION 'Expected pulls identity sequence missing'; END IF;
+ EXECUTE format('REVOKE ALL ON SEQUENCE %s FROM PUBLIC, anon, authenticated',seq);
+ EXECUTE format('GRANT USAGE ON SEQUENCE %s TO authenticated',seq);
+END $;
 GRANT SELECT ON public.cars TO authenticated;
 GRANT SELECT,INSERT,UPDATE,DELETE ON public.pulls TO authenticated;
 CREATE POLICY owner_read_cars ON public.cars FOR SELECT TO authenticated USING (auth.uid()='406845e4-dab1-45cb-9936-ff0f7966ffca'::uuid);

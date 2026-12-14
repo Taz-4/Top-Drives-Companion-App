@@ -94,3 +94,6 @@ User confirmed invalid JSON object rejected with Expected a non-empty car array,
 
 ## Production preparation draft — 2026-12-14
 Security audit: all eight tables RLS enabled; public pulls permissive anonymous CRUD and broad grants including TRUNCATE; public cars public read and broad grants; pack_pulls empty. Production baseline 5627 cars, 15270 pulls. Four test RPCs deny anon execute and allow authenticated with owner check. Draft production SQL and gated UI prepared; gate remains false. SQL not executed or validated against production. Before approval inspect actual pulls FK/type, sequence privileges, views/dependencies, verify external backup, test release and explicit confirmation, ensure rollback cannot remove referenced cars. No production changes.
+
+## Production preflight reviewed
+CSV confirms 5627 cars, 15270 pulls, pulls.car_id text without FK, pulls.id bigint identity BY DEFAULT, pack_pulls FK ON DELETE SET NULL, no public views or ordinary sequences reported. Draft rollback now checks both pull tables; identity sequence resolved dynamically. Production gate remains false. External backup and release testing still required; no SQL executed.
