@@ -121,3 +121,6 @@ Owner approved emerald playing-card/car SVG favicon and publication to main. Add
 
 ## Calendar pack context — 2026-12-14
 Owner approved development-only daily pack totals and breakdown by canonical pack type, using group ID or individual row ID fallback; counts use all active daily pulls regardless of rarity filters. Daily High-Rarity Luck label and explanatory tooltip added; formula unchanged. Filtered-empty message distinguishes no matching cars from no pulls. Browser acceptance pending; no production or database changes. Favicon previously confirmed visible by owner after fresh deployment.
+
+## Calendar browser acceptance
+Owner screenshot confirms 14 December shows 1 Carbon Fiber pack and unchanged 180.6% high-rarity luck. Owner reports testing another day and toggling rarity filters without changing pack counts. Tooltip and empty-day behaviour not explicitly confirmed. Ready for owner release approval; main and database unchanged.
