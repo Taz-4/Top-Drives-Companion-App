@@ -61,5 +61,59 @@ function summarizePackLuck(pulls) {
         for(const s of slots){const next=new Map();for(const [v,q] of dist)for(const [rarity,p] of Object.entries(s))if(p>0){const k=v+RARITY_RESALE_VALUES[rarity];next.set(k,(next.get(k)||0)+q*p/100);}dist=next;}
         if(dist.has(actualValue))percentile=100*[...dist].reduce((a,[v,p])=>a+p*(v<actualValue?1:v===actualValue?.5:0),0);
     }
-    return {actualValue,expectedValue,actualHigh,expectedHigh,included,excluded,weightedLuck:expectedValue?100*actualValue/expectedValue:null,highRarityLuck:expectedHigh?100*actualHigh/expectedHigh:null,percentile,exclusionReasons,cardCount:slots.length};
+    const large=slots.length>25?modelLargePercentile(slots,actualValue):{percentile,percentileMethod:slots.length?'exact':null};
+    percentile=large.percentile;
+    return {percentileMethod:large.percentileMethod,actualValue,expectedValue,actualHigh,expectedHigh,included,excluded,weightedLuck:expectedValue?100*actualValue/expectedValue:null,highRarityLuck:expectedHigh?100*actualHigh/expectedHigh:null,percentile,exclusionReasons,cardCount:slots.length};
+}
+
+// Fourier inversion on the $125 lattice. For large supports, use a
+// mean-centred circular window of at least +/- 20 standard deviations.
+// Chebyshev bounds the probability outside that window by 0.25%.
+function modelLargePercentile(slots,actualValue){
+    const groups=new Map();let min=0,max=0,mean=0,variance=0;
+    for(const s of slots){
+        const key=JSON.stringify(s);
+        if(!groups.has(key))groups.set(key,{entries:Object.entries(s).filter(([,p])=>p>0).map(([r,p])=>[RARITY_RESALE_VALUES[r]/125,p/100]),count:0});
+        groups.get(key).count++;
+    }
+    for(const g of groups.values()){
+        const m=g.entries.reduce((a,[v,p])=>a+v*p,0);
+        min+=g.count*Math.min(...g.entries.map(e=>e[0]));max+=g.count*Math.max(...g.entries.map(e=>e[0]));
+        mean+=g.count*m;variance+=g.count*g.entries.reduce((a,[v,p])=>a+p*(v-m)**2,0);
+    }
+    const target=actualValue/125;
+    if(target<min||target>max)return {percentile:null,percentileMethod:null};
+    if(!variance)return {percentile:50,percentileMethod:'exact'};
+    const radius=Math.ceil(20*Math.sqrt(variance))+2;
+    let n=1;while(n<Math.min(max-min+1,2*radius+1))n*=2;
+    const full=n>=max-min+1, start=full?min:Math.floor(mean)-Math.floor(n/2);
+    if(target<start||target>=start+n)return {percentile:target<start?0:100,percentileMethod:'approximate'};
+    const re=new Float64Array(n),im=new Float64Array(n);
+    re[0]=1;
+    for(let k=1;k<=n/2;k++){
+        const angle=-2*Math.PI*k/n;let ar=1,ai=0;
+        for(const g of groups.values()){
+            let br=0,bi=0;
+            for(const [v,p] of g.entries){br+=p*Math.cos(angle*v);bi+=p*Math.sin(angle*v);}
+            const mag=Math.min(1,Math.hypot(br,bi))**g.count,phase=Math.atan2(bi,br)*g.count;
+            const cr=mag*Math.cos(phase),ci=mag*Math.sin(phase),r=ar*cr-ai*ci;
+            ai=ar*ci+ai*cr;ar=r;
+        }
+        const c=Math.cos(-angle*start),s=Math.sin(-angle*start);
+        re[k]=ar*c-ai*s;im[k]=ar*s+ai*c;
+        if(k<n/2){re[n-k]=re[k];im[n-k]=-im[k];}
+    }
+    // Inverse radix-2 FFT.
+    for(let i=1,j=0;i<n;i++){let bit=n>>1;for(;j&bit;bit>>=1)j^=bit;j^=bit;if(i<j){[re[i],re[j]]=[re[j],re[i]];[im[i],im[j]]=[im[j],im[i]];}}
+    for(let len=2;len<=n;len*=2){
+        const angle=2*Math.PI/len,wr=Math.cos(angle),wi=Math.sin(angle);
+        for(let i=0;i<n;i+=len){let cr=1,ci=0;for(let j=0;j<len/2;j++){
+            const a=i+j,b=a+len/2,r=re[b]*cr-im[b]*ci,s=re[b]*ci+im[b]*cr;
+            re[b]=re[a]-r;im[b]=im[a]-s;re[a]+=r;im[a]+=s;
+            const next=cr*wr-ci*wi;ci=cr*wi+ci*wr;cr=next;
+        }}
+    }
+    const idx=target-start;let cdf=0;for(let i=0;i<idx;i++)cdf+=Math.max(0,re[i]/n);
+    cdf+=Math.max(0,re[idx]/n)/2;
+    return {percentile:100*Math.min(1,Math.max(0,cdf)),percentileMethod:full?'exact':'approximate'};
 }
