@@ -58,3 +58,6 @@ User executed read RPC SQL successfully and browser screenshot confirms automati
 
 ## Test schema verification
 User confirmed all four table column definitions, history and backup GENERATED ALWAYS identity IDs, cars primary key and partial unique GUID/RID indexes, alias FK and distinct-ID check, history status check and backup FK/count check. Test pulls has identity and primary key. Import must not touch pulls. Ready to implement atomic test importer; no further schema inspection planned.
+
+## Atomic import draft
+Committed docs/car-manager-test-import.sql (3ce1249a0dcaa03203af9ddce229d6e8e9e543e6): owner-only RPC, exact stale snapshot comparison, server-side validation and explicit legacy mapping, locks, backup/history, update/insert and final count check. Not executed or SQL-tested. Rollback and UI wiring pending; keep Confirm Import disabled until rollback is implemented and tested. No production changes.
