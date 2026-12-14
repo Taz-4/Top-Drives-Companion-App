@@ -49,3 +49,6 @@ Primary goal: one JSON upload, automatic current Supabase retrieval, comparison 
 
 ## Authentication checkpoint
 Development email/password login implemented in app.js, index.html and app-auth.js; startup data load deferred until login and automatic pack-name update removed from startup. User confirmed successful login after password reset. No credentials recorded. Session persistence, logout and historical data display still need verification. Existing database permissions unchanged; next inspect grants/RLS and implement owner-authorised test-schema retrieval. Production unchanged. Password entered in SQL editor may remain in query history; recommend rotating via supported password reset flow.
+
+## Automatic retrieval checkpoint
+User confirmed login and current pack records; persistent session on hosted app and password recovery deferred to final checks. Added docs/car-manager-test-read.sql (owner UID restricted SECURITY DEFINER read-only RPC, empty search_path, authenticated execute only), replaced mandatory CSV with RPC snapshot and count validation, removed fixed baseline count, added refresh button. SQL not yet executed; browser test pending. Existing production grants/RLS unchanged. Next atomic test import and backup/rollback after retrieval verified.
