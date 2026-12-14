@@ -898,65 +898,44 @@ async function fetchActivePullHistoryForCars(carRecords) {
                 return String(a.created_at || '').localeCompare(String(b.created_at || ''));
             });
 
-            const packStats = orderedPacks.map((group, index) => {
-                const stats = summarizePackLuck(group.pulls,false);
-                const expected = stats.expectedCounts;
-                return {
-                    index: index + 1,
-                    date: group.date,
-                    actualHigh: stats.actualHigh,
-                    expectedHigh: (expected.Legendary || 0) + (expected.Epic || 0) + (expected['Ultra Rare'] || 0)
-                };
-            });
-
-            const windowSize = luckTimelineMode === 'rolling20' ? 20 : (luckTimelineMode === 'rolling50' ? 50 : null);
-            const points = [];
-            let cumulativeActual = 0;
-            let cumulativeExpected = 0;
-            packStats.forEach((pack, index) => {
-                cumulativeActual += pack.actualHigh;
-                cumulativeExpected += pack.expectedHigh;
-                let actualHigh = cumulativeActual;
-                let expectedHigh = cumulativeExpected;
-                if (windowSize) {
-                    const startIndex = Math.max(0, index - windowSize + 1);
-                    const windowPacks = packStats.slice(startIndex, index + 1);
-                    actualHigh = windowPacks.reduce((sum, item) => sum + item.actualHigh, 0);
-                    expectedHigh = windowPacks.reduce((sum, item) => sum + item.expectedHigh, 0);
-                }
-                if (expectedHigh > 0) {
-                    points.push({
-                        index: pack.index,
-                        date: pack.date,
-                        luck: (actualHigh / expectedHigh) * 100,
-                        actualHigh,
-                        expectedHigh,
-                        windowPacks: windowSize ? Math.min(index + 1, windowSize) : index + 1
-                    });
-                }
-            });
+            const metric=document.getElementById('luck-metric-select')?.value||'high';
+            const baseline=metric==='statistical'?50:100;
+            const suffix=metric==='statistical'?' percentile':'%';
+            const eligible=orderedPacks.map(g=>({...g,stats:summarizePackLuck(g.pulls,false)})).filter(g=>g.stats.included);
+            const windowSize=luckTimelineMode==='rolling20'?20:luckTimelineMode==='rolling50'?50:luckTimelineMode==='rolling100'?100:null;
+            const points=[];
+            const stride=metric==='statistical'?Math.max(1,Math.ceil(eligible.length/24)):1;
+            for(let index=0;index<eligible.length;index++){
+                if(index%stride!==0&&index!==eligible.length-1)continue;
+                const pack=eligible[index],window=eligible.slice(windowSize?Math.max(0,index-windowSize+1):0,index+1);
+                const stats=metric==='statistical'?summarizePackLuck(window.flatMap(g=>g.pulls)):null;
+                const actualHigh=window.reduce((a,g)=>a+(metric==='weighted'?g.stats.actualValue:g.stats.actualHigh),0);
+                const expectedHigh=window.reduce((a,g)=>a+(metric==='weighted'?g.stats.expectedValue:g.stats.expectedHigh),0);
+                const luck=metric==='statistical'?stats.percentile:expectedHigh?100*actualHigh/expectedHigh:null;
+                if(luck!==null)points.push({index:index+1,date:pack.date,luck,actualHigh,expectedHigh,windowPacks:window.length,method:stats?.percentileMethod});
+            }
 
             if (!points.length) {
                 if (summaryEl) summaryEl.textContent = '';
                 ctx.fillStyle = '#94a3b8';
                 ctx.font = '11px sans-serif';
                 ctx.textAlign = 'center';
-                ctx.fillText('Not enough pack data with high-rarity odds to plot luck over time.', padding.left + plotW / 2, padding.top + plotH / 2);
+                ctx.fillText('Not enough eligible pack data to plot this metric.', padding.left + plotW / 2, padding.top + plotH / 2);
                 if (tooltip) tooltip.classList.add('hidden');
                 return;
             }
 
-            const modeLabel = luckTimelineMode === 'rolling20' ? '20-pack rolling' : (luckTimelineMode === 'rolling50' ? '50-pack rolling' : 'Cumulative');
+            const modeLabel = luckTimelineMode === 'rolling20' ? '20-pack rolling' : (luckTimelineMode === 'rolling50' ? '50-pack rolling' : luckTimelineMode === 'rolling100' ? '100-pack rolling' : 'Cumulative');
             const latest = points[points.length - 1];
-            if (summaryEl) summaryEl.textContent = `${modeLabel} latest: ${latest.luck.toFixed(1)}% (${latest.actualHigh} actual vs ${latest.expectedHigh.toFixed(1)} expected)`;
+            if (summaryEl) summaryEl.textContent = `${modeLabel} latest: ${latest.luck.toFixed(1)}${suffix}${metric==='statistical'?' (sampled windows; '+latest.method+')':''}`;
 
             const maxPts = 160;
             const plotPoints = points.length > maxPts
                 ? points.filter((_, i) => i % Math.ceil(points.length / maxPts) === 0 || i === points.length - 1)
                 : points;
             const vals = plotPoints.map(point => point.luck);
-            const minVal = Math.max(0, Math.floor((Math.min(...vals, 100) - 10) / 25) * 25);
-            const maxVal = Math.max(150, Math.ceil((Math.max(...vals, 100) + 10) / 25) * 25);
+            const minVal = metric==='statistical'?0:Math.max(0, Math.floor((Math.min(...vals, baseline) - 10) / 25) * 25);
+            const maxVal = metric==='statistical'?100:Math.max(150, Math.ceil((Math.max(...vals, baseline) + 10) / 25) * 25);
             const span = Math.max(25, maxVal - minVal);
             const toY = value => padding.top + plotH - ((value - minVal) / span) * plotH;
             const toX = index => plotPoints.length === 1 ? padding.left + plotW / 2 : padding.left + (index / (plotPoints.length - 1)) * plotW;
@@ -968,15 +947,15 @@ async function fetchActivePullHistoryForCars(carRecords) {
                 const y = toY(value);
                 ctx.strokeStyle = '#1e293b'; ctx.setLineDash([]); ctx.lineWidth = 1;
                 ctx.beginPath(); ctx.moveTo(padding.left, y); ctx.lineTo(width - padding.right, y); ctx.stroke();
-                ctx.fillStyle = '#64748b'; ctx.fillText(`${Math.round(value)}%`, padding.left - 6, y + 3);
+                ctx.fillStyle = '#64748b'; ctx.fillText(`${Math.round(value)}${metric==='statistical'?'':'%'}`, padding.left - 6, y + 3);
             }
-            if (100 >= minVal && 100 <= maxVal) {
-                const baselineY = toY(100);
+            if (baseline >= minVal && baseline <= maxVal) {
+                const baselineY = toY(baseline);
                 ctx.strokeStyle = 'rgba(148, 163, 184, 0.55)'; ctx.setLineDash([4, 4]); ctx.lineWidth = 1;
                 ctx.beginPath(); ctx.moveTo(padding.left, baselineY); ctx.lineTo(width - padding.right, baselineY); ctx.stroke(); ctx.setLineDash([]);
             }
 
-            ctx.strokeStyle = latest.luck >= 100 ? '#34d399' : '#fbbf24';
+            ctx.strokeStyle = latest.luck >= baseline ? '#34d399' : '#fbbf24';
             ctx.lineWidth = 2; ctx.setLineDash([]); ctx.beginPath();
             plotPoints.forEach((point, index) => {
                 const x = toX(index); const y = toY(point.luck);
@@ -1002,8 +981,8 @@ async function fetchActivePullHistoryForCars(carRecords) {
                 if (!nearest) { tooltip.classList.add('hidden'); return; }
                 tooltip.innerHTML = `
                     <div class="font-bold text-slate-200">Pack #${nearest.index} (${formatDisplayDate(nearest.date)})</div>
-                    <div class="text-emerald-400 font-bold">Luck: ${nearest.luck.toFixed(1)}%</div>
-                    <div class="text-slate-400">High-Rarity: ${nearest.actualHigh} / ${nearest.expectedHigh.toFixed(1)}</div>
+                    <div class="text-emerald-400 font-bold">Luck: ${nearest.luck.toFixed(1)}${suffix}</div>
+                    <div class="text-slate-400">${metric==='statistical'?'Model: '+nearest.method:metric==='weighted'?'Value: $'+nearest.actualHigh.toLocaleString()+' / $'+nearest.expectedHigh.toFixed(2):'High-Rarity: '+nearest.actualHigh+' / '+nearest.expectedHigh.toFixed(1)}</div>
                     <div class="text-slate-500">Window: ${nearest.windowPacks} pack(s)</div>
                 `;
                 tooltip.classList.remove('hidden');
@@ -1018,7 +997,7 @@ async function fetchActivePullHistoryForCars(carRecords) {
         }
 
 function setLuckTimelineMode(mode) {
-            if (!['cumulative', 'rolling20', 'rolling50'].includes(mode)) return;
+            if (!['cumulative', 'rolling20', 'rolling50', 'rolling100'].includes(mode)) return;
             luckTimelineMode = mode;
             renderLuckTimelineCanvas(cachedAllPulls);
         }
