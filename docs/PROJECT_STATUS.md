@@ -143,3 +143,7 @@ Owner diagnostic screenshot: 32 Ceramic Lite Regular missing odds, 10 Steel mixe
 
 ### 14 December 2026 — historical pack corrections verified
 Owner ran targeted production SQL correcting 29 Steel rarity typos (Commonm to Common) and nine single-card Aluminium records confirmed by owner as Racing Packs. Verification returned remaining_typos=0, corrected_racing_packs=9. Seven typo rows lacked a matching master car; references were deliberately left unchanged. With the development Ceramic Lite odds fix, projected coverage is 537/537; browser verification remains outstanding. No main branch code change. Next: verify coverage, then complete statistical luck and remove temporary diagnostics.
+
+
+### Statistical luck extension
+Owner corrected final single-card Ceramic Lite to Racing Pack via live app; exclusion warning disappeared. Development model now uses Fourier inversion for >25 cards, full support when feasible, otherwise a circular window at least +/-20 standard deviations (Chebyshev tail bound 0.25%). Four 30-card median-region comparisons against exact convolution agreed within 0.000001 percentile points. UI labels method and retains conditional plain-English exclusion explanation. Browser performance and full-history output still need testing; timeline, scale and duplicate indicators pending. Main unchanged.
