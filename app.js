@@ -151,65 +151,6 @@ const APP_PIN = "0408";
             }
         }
 
-        // Archive legacy pulls into pulls_legacy and remove from active pulls
-        async function archiveLegacyPulls() {
-            const btn = document.getElementById('archive-legacy-btn');
-            const { data: legacyRows, error: fetchErr } = await db
-                .from('pulls')
-                .select('*')
-                .eq('is_legacy', true);
-
-            if (fetchErr) {
-                alert('Error checking legacy pulls: ' + fetchErr.message);
-                return;
-            }
-
-            if (!legacyRows || legacyRows.length === 0) {
-                alert('No active legacy pulls found to archive.');
-                return;
-            }
-
-            if (!confirm(`Archive ${legacyRows.length} legacy pull rows into pulls_legacy and remove them from active pulls?`)) {
-                return;
-            }
-
-            btn.disabled = true;
-            btn.textContent = 'Archiving...';
-
-            try {
-                const { error: insertErr } = await db
-                    .from('pulls_legacy')
-                    .upsert(legacyRows, { onConflict: 'id' });
-
-                if (insertErr) {
-                    alert('Could not write to pulls_legacy table: ' + insertErr.message + '\n\nEnsure a pulls_legacy table exists in Supabase with the same columns as pulls.');
-                    return;
-                }
-
-                const ids = legacyRows.map(r => r.id);
-                const { error: deleteErr } = await db
-                    .from('pulls')
-                    .delete()
-                    .in('id', ids);
-
-                if (deleteErr) {
-                    alert('Archived to pulls_legacy, but failed to remove from pulls: ' + deleteErr.message);
-                    return;
-                }
-
-                cachedAllPulls = [];
-                loadPulls();
-                if (!document.getElementById('tab-content-analytics').classList.contains('hidden')) loadAnalyticsData();
-                if (!document.getElementById('tab-content-calendar').classList.contains('hidden')) loadCalendarData();
-                if (!document.getElementById('tab-content-filtered').classList.contains('hidden')) loadFilteredStatsSetup();
-
-                alert(`Archived ${legacyRows.length} legacy rows to pulls_legacy.`);
-            } finally {
-                btn.disabled = false;
-                btn.textContent = 'Archive Legacy';
-            }
-        }
-
         class CustomDropdown {
             constructor({ inputId, dropdownId, storageKey, defaultOptions, nextFocusId }) {
                 this.input = document.getElementById(inputId);
