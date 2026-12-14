@@ -19,29 +19,25 @@ function render(){
  el('results').append(li);
  }
 }
-function parseSnapshot(raw){
- const s=raw.replace(/^\uFEFF/,'').trim();
- if(s.startsWith('['))return JSON.parse(s);
- const match=s.match(/^"?cars"?\r?\n"([\s\S]*)"$/);
- if(!match)throw Error('Expected the single-column cars CSV export or a JSON array');
- return JSON.parse(match[1].replace(/""/g,'"'));
-}
 async function run(){
  const token=++generation;result=null;render();
- const a=source.files[0],b=el('file').files[0];
- el('status').textContent='Select both files to compare.';
- if(!a||!b)return;
+ const a=source.files[0];
+ el('status').textContent='Select a source JSON file.';
+ if(!a)return;
  try{
- if(a.size>30*1024*1024||b.size>30*1024*1024)throw Error('File exceeds 30 MB');
- const [raw,snapshot]=await Promise.all([a.text(),b.text()]);
+ if(a.size>30*1024*1024)throw Error('File exceeds 30 MB');
+ const incoming=CarImportPreflight.preflight(await a.text()).cars;
  if(token!==generation)return;
- const existing=parseSnapshot(snapshot);
- if(!Array.isArray(existing)||existing.length!==5627)throw Error('Development baseline must contain all 5,627 existing cars');
- result=CarImportCompare.compare(CarImportPreflight.preflight(raw).cars,existing);
- el('status').textContent=result.blocked?'Comparison complete: missing cars or conflicts require review.':'Comparison complete. No database changes made.';
+ el('status').textContent='Retrieving current test database…';
+ const {data,error}=await db.rpc('car_manager_test_snapshot');
+ if(token!==generation)return;
+ if(error)throw error;
+ if(!data||!Array.isArray(data.cars)||!Number.isSafeInteger(data.count)||data.count!==data.cars.length||data.count===0)throw Error('Incomplete or empty database snapshot');
+ result=CarImportCompare.compare(incoming,data.cars);
+ el('status').textContent='Retrieved '+data.count.toLocaleString('en-GB')+' test cars. '+(result.blocked?'Missing cars or conflicts require review.':'Comparison complete. No database changes made.');
  render();
  }catch(e){if(token===generation)el('status').textContent='Comparison failed: '+e.message;}
 }
-source.addEventListener('change',run);el('file').addEventListener('change',run);
+source.addEventListener('change',run);el('refresh').addEventListener('click',run);
 el('filter').addEventListener('change',render);el('search').addEventListener('input',render);
 })();
