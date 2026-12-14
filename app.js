@@ -325,6 +325,10 @@ const SUPABASE_URL = "https://rsoiigloqrnxxfjnaxwz.supabase.co";
                 }
             });
 
+            if (tabName === 'database' && window.CarManagerHistory) {
+                window.CarManagerHistory.refresh();
+            }
+
             if (tabName === 'analytics') {
                 loadAnalyticsData();
             } else if (tabName === 'calendar') {

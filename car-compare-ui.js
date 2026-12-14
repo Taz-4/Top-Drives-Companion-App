@@ -2,7 +2,8 @@
 const el=k=>document.getElementById('car-compare-'+k);
 const source=document.getElementById('car-import-file');
 let result=null, generation=0, plan=null, busy=false, lastImport=null;
-function buttons(){el('confirm').disabled=busy||!plan||result.blocked||!(result.counts.modified+result.counts.new+result.counts.legacy);el('rollback').disabled=busy||lastImport===null;source.disabled=busy;el('refresh').disabled=busy;}
+let historyReady=false, historyGeneration=0;
+function buttons(){el('confirm').disabled=busy||!historyReady||!plan||result.blocked||!(result.counts.modified+result.counts.new+result.counts.legacy);el('rollback').disabled=busy||!historyReady||lastImport===null;source.disabled=busy;el('refresh').disabled=busy;}
 function render(){
  el('counts').replaceChildren();el('results').replaceChildren();el('visible').textContent='';
  if(!result)return;
@@ -20,6 +21,44 @@ function render(){
  el('results').append(li);
  }
 }
+
+const historyRows=el('history-rows');
+function formatHistoryDate(v) { const d=new Date(v);return v&&!Number.isNaN(d.getTime())?d.toLocaleString('en-GB'):'—'; }
+function clearHistory(message){
+ ++historyGeneration;historyReady=false;lastImport=null;
+ historyRows.replaceChildren();el('history-status').textContent=message;buttons();
+}
+async function refreshHistory(){
+ const token=++historyGeneration;historyReady=false;lastImport=null;buttons();
+ el('history-status').textContent='Loading test import history…';
+ try{
+ const {data,error}=await db.rpc('car_manager_test_history');
+ if(token!==historyGeneration)return false;
+ if(error)throw error;
+ if(!data||!Array.isArray(data.imports)||!(data.latest_applied_id===null||Number.isSafeInteger(data.latest_applied_id)))
+ throw Error('Invalid history response');
+ if(data.latest_applied_id!==null&&!data.imports.some(h=>h.id===data.latest_applied_id&&h.status==='applied'))
+ throw Error('Latest applied import missing from history');
+ historyRows.replaceChildren();
+ for(const h of data.imports){
+ const li=document.createElement('li');li.className='bg-slate-900 rounded p-3 text-sm';
+ const head=document.createElement('strong');head.textContent='#'+h.id+' · '+h.status+' · '+formatHistoryDate(h.started_at);
+ const detail=document.createElement('p');detail.className='text-slate-300 break-all';
+ detail.textContent=(h.source_name||'Unnamed source')+' · '+(h.source_car_count??'—')+' cars · '+(h.updated_count??0)+' updated · '+(h.added_count??0)+' added · '+(h.prize_count??0)+' prize';
+ li.append(head,detail);
+ if(h.rolled_back_at){const p=document.createElement('p');p.className='text-slate-400';p.textContent='Rolled back: '+formatHistoryDate(h.rolled_back_at);li.append(p);}
+ historyRows.append(li);
+ }
+ if(!data.imports.length){const li=document.createElement('li');li.textContent='No imports recorded.';historyRows.append(li);}
+ lastImport=data.latest_applied_id;historyReady=true;
+ el('history-status').textContent=lastImport===null?'History current. No applied import available for rollback.':'History current. Latest applied TEST import: #'+lastImport+'.';
+ buttons();return true;
+ }catch(e){
+ if(token===historyGeneration){clearHistory('History unavailable: '+(e.message||String(e))+'. Import and rollback disabled.');}
+ return false;
+ }
+}
+window.CarManagerHistory={refresh:refreshHistory,reset:()=>clearHistory('Sign in to load test import history.')};
 async function run(){
  if(busy)return;
  const token=++generation;result=null;plan=null;buttons();render();
@@ -42,28 +81,31 @@ async function run(){
  }catch(e){if(token===generation)el('status').textContent='Comparison failed: '+e.message;}
 }
 el('confirm').addEventListener('click',async()=>{
- if(busy||!plan||result.blocked)return;
+ if(busy||!historyReady||!plan||result.blocked)return;
  if(!window.confirm('Apply reviewed changes to the TEST database only?'))return;
- busy=true;buttons();
+ busy=true;clearHistory('Import in progress. History will refresh afterwards.');buttons();
  try{
  const {data,error}=await db.rpc('car_manager_test_import',plan);
  if(error)throw error;
- lastImport=data.import_id;plan=null;result=null;render();
+ plan=null;result=null;render();
  el('status').textContent='Test import '+data.import_id+' applied: '+data.updated+' updated, '+data.added+' added. Refresh comparison to verify.';
- }catch(e){plan=null;el('status').textContent='Import failed or response lost: '+e.message+'. Refresh before retrying.';}
- finally{busy=false;buttons();}
+ }catch(e){plan=null;result=null;render();el('status').textContent='Import failed or response lost: '+e.message+'. Refresh comparison before retrying.';}
+ finally{await refreshHistory();busy=false;buttons();}
 });
 el('rollback').addEventListener('click',async()=>{
- if(busy||lastImport===null||!window.confirm('Restore the test database to before this import?'))return;
- busy=true;buttons();
+ if(busy||!historyReady||lastImport===null)return;
+ const rollbackId=lastImport;
+ if(!window.confirm('Restore TEST database to before import #'+rollbackId+'?'))return;
+ busy=true;clearHistory('Rollback in progress. History will refresh afterwards.');buttons();
  try{
- const {data,error}=await db.rpc('car_manager_test_rollback',{p_import_id:lastImport});
+ const {data,error}=await db.rpc('car_manager_test_rollback',{p_import_id:rollbackId});
  if(error)throw error;
- lastImport=null;plan=null;result=null;render();el('status').textContent='Rollback complete: '+data.restored+' cars restored. Refresh comparison to verify.';
- }catch(e){el('status').textContent='Rollback failed: '+e.message;}
- finally{busy=false;buttons();}
+ plan=null;result=null;render();el('status').textContent='Rollback complete: '+data.restored+' cars restored. Refresh comparison to verify.';
+ }catch(e){plan=null;result=null;render();el('status').textContent='Rollback failed or response lost: '+e.message+'. Refresh comparison before importing again.';}
+ finally{await refreshHistory();busy=false;buttons();}
 });
 buttons();
+el('history-refresh').addEventListener('click',()=>{if(!busy)refreshHistory();});
 source.addEventListener('change',run);el('refresh').addEventListener('click',run);
 el('filter').addEventListener('change',render);el('search').addEventListener('input',render);
 })();

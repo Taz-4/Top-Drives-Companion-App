@@ -82,6 +82,15 @@
 <ul id="car-compare-results" class="space-y-2 max-h-96 overflow-auto"></ul>
 </div>
 <button id="car-compare-confirm" disabled class="bg-emerald-700 disabled:opacity-50 rounded px-4 py-2">Confirm TEST import</button> <button id="car-compare-rollback" disabled class="bg-amber-700 disabled:opacity-50 rounded px-4 py-2">Rollback last TEST import</button>
+          <div class="border-t border-slate-700 pt-4 space-y-3">
+            <div class="flex flex-wrap items-center gap-3">
+              <h3 class="font-bold">TEST import history</h3>
+              <button id="car-compare-history-refresh" type="button" class="bg-slate-700 rounded px-3 py-2 text-sm">Refresh history</button>
+            </div>
+            <p id="car-compare-history-status" role="status" class="text-sm text-slate-300">Sign in to load test import history.</p>
+            <p class="text-xs text-slate-400">Latest 50 audit entries. Only the latest applied import can be rolled back, subject to server checks.</p>
+            <ul id="car-compare-history-rows" class="space-y-2 max-h-64 overflow-auto"></ul>
+          </div>
         </section>
         <!-- TAB 1: PACK LOGGER -->
         <div id="tab-content-logger" class="grid grid-cols-1 lg:grid-cols-12 gap-6">

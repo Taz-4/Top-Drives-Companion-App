@@ -4,6 +4,7 @@ const el=id=>document.getElementById(id);
 let activeUser=null, generation=0;
 function lock(message){
  generation++;activeUser=null;
+ if(window.CarManagerHistory)window.CarManagerHistory.reset();
  el('app-shell').classList.add('hidden');el('app-shell').inert=true;
  el('auth-modal').classList.remove('hidden');el('auth-status').textContent=message;
  el('auth-submit').disabled=false;
@@ -17,6 +18,7 @@ async function unlock(session){
  el('auth-status').textContent='Loading app…';
  try{
  await initAuthenticatedApp();
+ if(window.CarManagerHistory)await window.CarManagerHistory.refresh();
  if(token!==generation)return;
  el('auth-modal').classList.add('hidden');
  el('app-shell').classList.remove('hidden');el('app-shell').inert=false;
