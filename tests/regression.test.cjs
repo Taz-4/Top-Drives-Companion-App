@@ -55,3 +55,23 @@ test('large deterministic and exact percentile',()=>{
  const small=summary(pack('x','1x Epic',['Epic']));close(small.percentile,50);
 });
 test('runtime scripts parse',()=>{for(const p of ['app.js','odds.js','luck-model.js','app-auth.js','car-import-preflight.js','car-import-compare.js','car-import-ui.js','car-compare-ui.js'])new vm.Script(read(p),{filename:p});});
+
+test('large non-deterministic percentile matches independent binomial reference',()=>{
+ const large=vm.runInContext('modelLargePercentile',ctx);
+ for(const n of [26,30,100,1000]){
+  const slots=Array.from({length:n},()=>({'Rare':50,'Ultra Rare':50}));
+  for(const k of [Math.floor(n/2)-2,Math.floor(n/2),Math.floor(n/2)+2]){
+   let p=2**(-n),cdf=0;
+   for(let j=0;j<=k;j++){cdf+=p*(j===k?.5:1);p*= (n-j)/(j+1);}
+   const result=large(slots,n*1000+k*11500);
+   assert.ok(Math.abs(result.percentile-100*cdf)<0.0001,JSON.stringify({n,k,result,cdf}));
+  }
+ }
+});
+test('mixed variants and empty populations',()=>{
+ const mixed=pack('mixed','Ceramic',Array(5).fill('Rare'));
+ mixed[4].pack_subtype='Special';
+ const r=summary(mixed);
+ assert.equal(r.excluded,1);assert.equal(r.cardCount,0);assert.equal(r.percentile,null);assert.equal(r.weightedLuck,null);
+ const empty=summary([]);assert.equal(empty.included,0);assert.equal(empty.highRarityLuck,null);
+});
