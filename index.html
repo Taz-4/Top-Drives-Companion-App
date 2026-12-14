@@ -207,10 +207,11 @@
                 </div>
                 <div class="bg-slate-900 border border-slate-700 p-4 rounded-lg space-y-1">
                     <div id="stat-luck-factor" class="text-2xl font-bold font-mono text-emerald-400">100.0%</div>
-                    <div class="text-xs text-slate-400">Overall Luck Factor</div>
+                    <div class="text-xs text-slate-400">Overall High-Rarity Luck (existing)</div>
                 </div>
             </div>
 
+            <div id="analytics-luck-summary" class="grid grid-cols-1 md:grid-cols-3 gap-3"></div>
             <!-- Full-Width Top 3 Best Pulls Horizontal Spread Banner -->
             <div class="bg-slate-900 border border-slate-700 p-4 rounded-lg space-y-2">
                 <div class="text-[10px] uppercase font-mono text-slate-400 font-bold tracking-wider">Top 3 Best Pulls (Highest Rated)</div>
@@ -409,8 +410,9 @@
                         <span id="selected-day-badge" class="px-2 py-0.5 rounded text-xs font-mono bg-slate-800 text-slate-400 border border-slate-700">None</span>
                     </div>
 
+                    <div id="calendar-luck-summary" class="space-y-2"></div>
                     <!-- Embedded Daily Luck Factor Strip -->
-                    <div id="selected-day-luck-box" class="bg-slate-950/70 border border-slate-800 rounded px-3 py-2 flex justify-between items-center text-xs font-mono">
+                    <div id="selected-day-luck-box" hidden class="bg-slate-950/70 border border-slate-800 rounded px-3 py-2 flex justify-between items-center text-xs font-mono">
                         <span class="text-slate-400">High-Rarity Luck <span tabindex="0" title="Actual Ultra Rare, Epic and Legendary pulls divided by expected pulls of those rarities, multiplied by 100. Counts in brackets are actual / expected." aria-label="Actual Ultra Rare, Epic and Legendary pulls divided by expected pulls of those rarities, multiplied by 100. Counts in brackets are actual / expected." class="cursor-help text-slate-500">ⓘ</span></span>
                         <span id="selected-day-luck-value" class="font-bold text-slate-400">—</span>
                     </div>
@@ -731,6 +733,7 @@
     </div>
 
     <script src="odds.js"></script>
+    <script src="luck-model.js"></script>
     <script src="app.js"></script>
     <script src="car-import-preflight.js"></script>
     <script src="car-import-compare.js"></script>

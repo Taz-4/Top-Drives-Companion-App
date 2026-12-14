@@ -177,7 +177,8 @@ const SUPABASE_URL = "https://rsoiigloqrnxxfjnaxwz.supabase.co";
                     console.warn(`Could not read saved options for ${this.storageKey}:`, error);
                     saved = null;
                 }
-                let list = saved !== null ? saved : [...this.defaultOptions];
+                let list = Array.isArray(saved) ? saved : [...this.defaultOptions];
+                if (this.storageKey === 'savedPackTypes_v2' && !localStorage.getItem('packDefaultsLuckV1')) { list = [...list, ...DEFAULT_PACK_TYPES]; localStorage.setItem('packDefaultsLuckV1','1'); }
                 list = list.map(opt => canonicalPackType(opt)).filter(Boolean);
                 const sorted = this.sortOptions(Array.from(new Set(list)));
                 localStorage.setItem(this.storageKey, JSON.stringify(sorted));
@@ -1125,6 +1126,7 @@ function setLuckTimelineMode(mode) {
             tbody.innerHTML = '<tr><td colspan="6" class="p-4 text-center text-slate-500">Fetching active records from database...</td></tr>';
 
             const allData = await fetchAllDatabasePulls();
+            renderPackLuckSummary('analytics-luck-summary', allData);
 
             if (allData.length === 0) {
                 cachedAnalyticsCarCounts = [];
@@ -1824,6 +1826,7 @@ function setLuckTimelineMode(mode) {
                 ? packSummary.counts.map(([type, count]) => `<span class="bg-slate-800 border border-slate-700 rounded px-2 py-1 text-[10px] text-slate-300 font-mono"><strong class="text-slate-100">${count}×</strong> ${escapeHtmlText(type)}</span>`).join('')
                 : '<span class="text-xs text-slate-500">No packs logged</span>';
 
+            renderPackLuckSummary('calendar-luck-summary', allDayPulls);
             const dayLuck = calcHighRarityLuck(allDayPulls);
             if (dayLuck.pct === null) {
                 luckValEl.textContent = '— (0.0 exp)';
@@ -2800,3 +2803,18 @@ async function fetchAllActivePullsForExport() {
         async function initAuthenticatedApp() {
             await loadPulls();
         }
+
+
+function renderPackLuckSummary(id,pulls){
+    const el=document.getElementById(id);if(!el)return;
+    const s=summarizePackLuck(pulls);
+    const cash=v=>'$'+v.toLocaleString('en-GB',{maximumFractionDigits:2});
+    const metric=(name,value,baseline,description,detail,suffix='%')=>{
+        const color=value===null||Math.abs(value-baseline)<0.05?'text-slate-300':value>baseline?'text-emerald-400':'text-amber-400';
+        return '<div class="bg-slate-950/70 border border-slate-800 rounded p-3 space-y-1"><div class="text-xs font-semibold text-slate-200">'+name+'</div><div class="text-xl font-bold font-mono '+color+'">'+(value===null?'N/A':value.toFixed(1)+suffix)+'</div><div class="text-xs text-slate-400">'+description+'</div><div class="text-[11px] text-slate-500">'+detail+'</div></div>';
+    };
+    el.innerHTML=metric('High-Rarity Luck',s.highRarityLuck,100,'Ultra Rares, Epics and Legendaries received compared with the expected number.',s.expectedHigh?s.actualHigh+' received / '+s.expectedHigh.toFixed(2)+' expected':'No positive high-rarity expectation.')+
+        metric('Weighted Rarity Luck',s.weightedLuck,100,'Base resale value received compared with the expected value. 100% is the long-term average.',s.included?cash(s.actualValue)+' received / '+cash(s.expectedValue)+' expected':'No eligible packs.')+
+        metric('Statistical Luck',s.percentile,50,'Modelled percentile of total resale value for the same pack types, assuming independent draws.',s.cardCount>25?'Not available for more than 25 cards yet.':s.percentile===null?'No supported modelled outcome.':'50th percentile is the midpoint; ties count half.',' percentile')+
+        '<div class="text-[11px] text-slate-400">'+s.included+' eligible pack groups; '+s.excluded+' excluded (unknown odds or incomplete/invalid group).</div>';
+}
