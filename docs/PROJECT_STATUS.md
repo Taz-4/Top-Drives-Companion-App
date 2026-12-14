@@ -88,3 +88,6 @@ User confirmed import #4 applied, repeat comparison 6483 unchanged and all other
 
 ## Pack Logger regression verified — 2026-12-14
 User confirmed regression banner, historical pulls visible, Nissan Silvia J's (S13) selectable with DUP x2 and correct RQ/rarity, all seven remaining approved legacy cars searchable/selectable. Five SQL-confirmed prize cars (RAESR Gen 2, Porsche 919 Hybrid Evo, Renault R.S. 2027 Vision, RAESR Tachyon Celeri Concept, RAESR Tachyon Tartarus Concept) excluded; Silvia control selectable. Pack Logger regression passes; edit search and analytics not independently tested. Import #4 remains applied. Next negative source validation and security review; no production changes.
+
+## Invalid source protection verified — 2026-12-14
+User confirmed invalid JSON object rejected with Expected a non-empty car array, import disabled, #4 remains applied, valid source re-upload restores 6483 unchanged and zero differences. No writes performed. Next read-only grants/RLS audit of public and test schemas and RPC permissions; edit/analytics regression and additional server-side negative checks remain. No production changes authorised.
