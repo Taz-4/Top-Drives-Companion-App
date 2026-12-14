@@ -52,3 +52,6 @@ Development email/password login implemented in app.js, index.html and app-auth.
 
 ## Automatic retrieval checkpoint
 User confirmed login and current pack records; persistent session on hosted app and password recovery deferred to final checks. Added docs/car-manager-test-read.sql (owner UID restricted SECURITY DEFINER read-only RPC, empty search_path, authenticated execute only), replaced mandatory CSV with RPC snapshot and count validation, removed fixed baseline count, added refresh button. SQL not yet executed; browser test pending. Existing production grants/RLS unchanged. Next atomic test import and backup/rollback after retrieval verified.
+
+## Single-file retrieval verified
+User executed read RPC SQL successfully and browser screenshot confirms automatic retrieval of 5,627 test cars, 5,619 modified, 856 new, 8 legacy, zero missing/conflict/unchanged. No CSV required. Next implement atomic test import and backup; inspect actual test audit/backup table definitions before writing migration. Confirm import remains disabled. Production unchanged.
