@@ -124,3 +124,6 @@ Owner approved development-only daily pack totals and breakdown by canonical pac
 
 ## Calendar browser acceptance
 Owner screenshot confirms 14 December shows 1 Carbon Fiber pack and unchanged 180.6% high-rarity luck. Owner reports testing another day and toggling rarity filters without changing pack counts. Tooltip and empty-day behaviour not explicitly confirmed. Ready for owner release approval; main and database unchanged.
+
+## Luck model prototype — 2026-12-14
+Owner approved development-only mathematical prototype, base resale values, unchanged historical odds and four guaranteed one-card packs (both variants). Latest CSV independently checked: 116 rows sum to 100%; full machine comparison to odds.js still pending. Added guaranteed pack definitions and defaults, and exposed existing Super Carbon default. Pure prototype luck-model.js is not loaded by UI. Independent-slot percentile approximation uses total resale value and midrank ties; capped at 25 cards, no percentile for totals outside model support. Expected totals use repeated constituent slots. No database or main changes. Browser integration, dropdown persistence checks, automated JS tests and full odds audit pending. Prior calendar merge approved and branches synchronised before this work; Pages deployment not independently verified.

@@ -1,4 +1,4 @@
-const DEFAULT_PACK_TYPES = ['Aluminium', 'Carbon Fiber', 'Ceramic', 'Ceramic Lite', 'Plastic', 'Platinum', 'Racing Pack', 'Steel', 'Titanium', 'Sapphire', 'Diamond', 'Black Diamond'];
+const DEFAULT_PACK_TYPES = ['1x Super Rare', '1x Ultra Rare', '1x Epic', '1x Legendary', 'Aluminium', 'Carbon Fiber', 'Ceramic', 'Ceramic Lite', 'Plastic', 'Platinum', 'Racing Pack', 'Steel', 'Super Carbon', 'Titanium', 'Sapphire', 'Diamond', 'Black Diamond'];
 
 const DEFAULT_OBTAINED_OPTIONS = ['Adverts', 'Air Miles', 'Builder Coins', 'Cash', 'Challenge', 'Daily', 'Event', 'Free', 'Gold', 'IRL Money', 'Nismo', 'Objectives', 'Oddities Coin', 'Racing Coin', 'Spotted', 'Tri-series'];
 
@@ -205,3 +205,9 @@ const PACK_ODDS_DATA = {
                 }
             }
         };
+
+// Owner-confirmed guaranteed single-card packs.
+PACK_ODDS_DATA["1x Super Rare"] = { "Regular": { "1": { "Super Rare": 100 } }, "Not regular": { "1": { "Super Rare": 100 } } };
+PACK_ODDS_DATA["1x Ultra Rare"] = { "Regular": { "1": { "Ultra Rare": 100 } }, "Not regular": { "1": { "Ultra Rare": 100 } } };
+PACK_ODDS_DATA["1x Epic"] = { "Regular": { "1": { "Epic": 100 } }, "Not regular": { "1": { "Epic": 100 } } };
+PACK_ODDS_DATA["1x Legendary"] = { "Regular": { "1": { "Legendary": 100 } }, "Not regular": { "1": { "Legendary": 100 } } };
