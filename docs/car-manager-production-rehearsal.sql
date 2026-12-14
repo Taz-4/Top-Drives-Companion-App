@@ -2,9 +2,9 @@
 BEGIN;
 SET LOCAL lock_timeout = '10s';
 LOCK TABLE public.cars, public.pulls, public.pack_pulls IN SHARE ROW EXCLUSIVE MODE;
-DO $ BEGIN
+DO $guard$ BEGIN
  IF (SELECT count(*) FROM public.cars) <> 5627 OR (SELECT count(*) FROM public.pulls) <> 15270 OR (SELECT count(*) FROM public.pack_pulls) <> 0 THEN RAISE EXCEPTION 'Production baseline changed; stop and refresh backup'; END IF;
-END $;
+END $guard$;
 -- Car Database Manager: DRAFT schema migration, reviewed against Supabase CSV exports.
 -- NOT EXECUTED. Do not run against the live database until the importer and rollback process are tested.
 -- This migration NEVER modifies public.pulls and NEVER deletes or overwrites car records.
@@ -195,12 +195,12 @@ DO $$ DECLARE p record; BEGIN
  END LOOP;
 END $$;
 REVOKE ALL ON public.cars,public.pulls,public.pack_pulls FROM PUBLIC,anon,authenticated;
-DO $ DECLARE seq text; BEGIN
+DO $guard$ DECLARE seq text; BEGIN
  seq := pg_get_serial_sequence('public.pulls','id');
  IF seq IS NULL THEN RAISE EXCEPTION 'Expected pulls identity sequence missing'; END IF;
  EXECUTE format('REVOKE ALL ON SEQUENCE %s FROM PUBLIC, anon, authenticated',seq);
  EXECUTE format('GRANT USAGE ON SEQUENCE %s TO authenticated',seq);
-END $;
+END $guard$;
 GRANT SELECT ON public.cars TO authenticated;
 GRANT SELECT,INSERT,UPDATE,DELETE ON public.pulls TO authenticated;
 CREATE POLICY owner_read_cars ON public.cars FOR SELECT TO authenticated USING (auth.uid()='406845e4-dab1-45cb-9936-ff0f7966ffca'::uuid);
