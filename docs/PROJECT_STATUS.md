@@ -20,3 +20,8 @@ Updated 2026-12-14. Development baseline: 9a462895c560a5a075f12172bbd773c701ec00
 4. Implement isolated import, backup/rollback tests and security review before production approval.
 
 Update this document after each verified milestone. Distinguish committed code from tested behaviour and user-reported database state.
+
+## Verified checkpoint — 2026-12-14
+- GitHub Pages serves main/root. Former preview repository redirects to current repo; local extracted development ZIP used for testing.
+- User screenshot confirms JSON validation passed: 6,483 total, 5,627 packable, 856 prize. Import disabled; no database writes by preview. Search interaction not separately verified.
+- Source filenames may vary; validate JSON contents, not exact filename. Next: read-only database identity comparison.
