@@ -52,3 +52,7 @@
  .car-suggestion-row.car-suggestion-grid-edit { grid-template-columns:minmax(0,1fr) 2.7rem 4.9rem; gap:0.25rem; padding-inline:0.35rem; }
  .suggestion-rarity { font-size:10px; }
 }
+
+/* Reserve scroll clearance while an absolutely positioned search list is open. */
+.pack-logger-layout { padding-bottom:1.5rem; }
+.pack-logger-layout:has([id^="slot-suggestions-"]:not(.hidden)) { padding-bottom:17rem; }
