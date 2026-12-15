@@ -412,8 +412,7 @@ const SUPABASE_URL = "https://rsoiigloqrnxxfjnaxwz.supabase.co";
                 loadCalendarData();
             } else if (tabName === 'filtered') {
                 loadFilteredStatsSetup();
-            } else if (tabName === 'logger') {
-                loadPulls();
+
             }
         }
 
@@ -584,7 +583,6 @@ async function fetchActivePullHistoryForCars(carRecords) {
         async function refreshAfterPullMutation(refreshFilterSetup = false) {
             duplicateSearchCache.clear();
             cachedAllPulls = [];
-            await loadPulls();
             if (!document.getElementById('tab-content-analytics').classList.contains('hidden')) await loadAnalyticsData();
             else if (!document.getElementById('tab-content-calendar').classList.contains('hidden')) await loadCalendarData();
             else if (!document.getElementById('tab-content-filtered').classList.contains('hidden')) {
@@ -771,33 +769,6 @@ async function fetchActivePullHistoryForCars(carRecords) {
                 return `${parseInt(parts[2], 10)}-${months[monthIdx]}-${parts[0]}`;
             }
             return dateString;
-        }
-
-        async function loadPulls() {
-            const tbody = document.getElementById('pulls-table-body');
-            tbody.innerHTML = '<tr><td colspan="9" class="p-4 text-center text-slate-500">Loading recent pulls...</td></tr>';
-            const { data, error } = await db.from('pulls')
-                .select('*')
-                .or('is_legacy.is.null,is_legacy.eq.false')
-                .order('created_at', { ascending: false })
-                .order('slot_number', { ascending: true })
-                .limit(30);
-            if (error) {
-                tbody.innerHTML = `<tr><td colspan="9" class="p-4 text-center text-red-400">Error loading pulls: ${escapeHtmlText(error.message)}</td></tr>`; return;
-            }
-            if (!data || !data.length) {
-                tbody.innerHTML = '<tr><td colspan="9" class="p-4 text-center text-slate-500">No logged pulls found</td></tr>'; return;
-            }
-            const normalised = data.map(row => ({ ...row, pack_type: canonicalPackType(row.pack_type) }));
-            try {
-                const history = await fetchActivePullHistoryForCars(normalised);
-                const priorById = getPriorCountByPullId(history);
-                normalised.forEach(row => { row.duplicatePriorCount = priorById.has(String(row.id)) ? priorById.get(String(row.id)) : null; });
-            } catch (duplicateError) {
-                console.error('Could not calculate recent pull duplicate labels:', duplicateError);
-                normalised.forEach(row => { row.duplicatePriorCount = null; });
-            }
-            tbody.innerHTML = renderTableRows(normalised);
         }
 
         async function fetchAllDatabaseCars() {
@@ -2764,7 +2735,7 @@ async function fetchAllActivePullsForExport() {
         }
         // Authenticated startup is controlled by app-auth.js.
         async function initAuthenticatedApp() {
-            await loadPulls();
+            // Pack history is loaded on demand in Pack Search.
         }
 
 
