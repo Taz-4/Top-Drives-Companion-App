@@ -188,3 +188,6 @@ Owner reported car search statement timeout; error occurs before duplicate looku
 
 ### 15 December 2026 — search cache browser acceptance
 Owner confirmed isolated preview search fast, NEW/DUP badges correct, Test Car 7 count 3→4 after submission and 4→3 after Undo (screenshots), and expected edit/delete counts (owner report). Owner checked refresh test. Existing development regression workflow 49563371659 passed. Full production-scale performance, cache expiry/failure handling, manual refresh indicator and dedicated cache automated tests remain outstanding. Main and production database unchanged; release requires explicit approval.
+
+### 15 December 2026 — production search and dropdown alignment
+Production merge 9f559f6 passed Pages and regression workflows. Owner reported intermittent timeout initially, then ~3 seconds cold search and instantaneous subsequent searches. Outage cause unconfirmed. Owner approved aligned dropdown layout; development uses fixed badge/RQ/rarity columns, edit dropdown retains no duplicate badge. Browser visual acceptance pending. No database changes.
