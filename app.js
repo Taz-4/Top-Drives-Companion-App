@@ -174,6 +174,7 @@ const SUPABASE_URL = "https://rsoiigloqrnxxfjnaxwz.supabase.co";
                     return;
                 }
                 clearLastAction();
+                showPackReceipt(null, action.type === 'SUBMIT_PACK' ? 'Last pack submission undone.' : 'Last action undone. See Pack Search for current records.');
                 await refreshAfterPullMutation(action.type === 'EDIT_PACK' || action.type === 'DELETE_PACK');
             } finally {
                 button.disabled = !lastAction;
@@ -581,6 +582,7 @@ async function fetchActivePullHistoryForCars(carRecords) {
         }
 
         async function refreshAfterPullMutation(refreshFilterSetup = false) {
+            if (refreshFilterSetup || !document.getElementById('tab-content-filtered').classList.contains('hidden')) clearPackReceipt();
             duplicateSearchCache.clear();
             cachedAllPulls = [];
             if (!document.getElementById('tab-content-analytics').classList.contains('hidden')) await loadAnalyticsData();
@@ -718,6 +720,21 @@ async function fetchActivePullHistoryForCars(carRecords) {
             if (nextInput) nextInput.focus();
         }
 
+        function clearPackReceipt() {
+            const el=document.getElementById('pack-save-receipt');
+            if(el){el.classList.add('hidden');el.replaceChildren();}
+        }
+        function showPackReceipt(rows, message) {
+            const el=document.getElementById('pack-save-receipt');
+            el.classList.remove('hidden');
+            if(!rows){
+                el.innerHTML='<div class="rounded border border-amber-700 bg-slate-900 p-3 text-sm text-amber-300">'+escapeHtmlText(message)+'</div>';
+                return;
+            }
+            const first=rows[0], time=new Date().toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'});
+            el.innerHTML='<details class="rounded border border-emerald-700 bg-emerald-950/30 p-3"><summary class="cursor-pointer text-emerald-300 text-sm font-semibold">✓ Pack successfully logged <span class="block text-xs font-normal text-slate-300 mt-1">'+escapeHtmlText(first.pack_type)+' · '+rows.length+' cards saved · '+time+'</span></summary><div class="mt-3 space-y-2">'+rows.slice().sort((a,b)=>a.slot_number-b.slot_number).map(row=>'<div class="flex items-center gap-2 text-xs"><span class="flex-1 min-w-0 break-words">'+escapeHtmlText(row.car_name)+'</span><span class="shrink-0 font-mono '+getRarityClass(row.car_rarity).text+'">RQ '+escapeHtmlText(String(row.car_rq))+' · '+escapeHtmlText(row.car_rarity)+'</span></div>').join('')+'<div class="text-xs text-emerald-300">Confirmed saved to Supabase</div><button type="button" onclick="switchTab(\'filtered\')" class="text-xs text-emerald-300 underline">Open Pack Search</button></div></details>';
+        }
+
         async function submitPack() {
             const date = document.getElementById('date-pulled').value;
             const packType = canonicalPackType(document.getElementById('pack-type').value);
@@ -741,6 +758,7 @@ async function fetchActivePullHistoryForCars(carRecords) {
             }
 
             const submitButton = document.querySelector('button[onclick="submitPack()"]');
+            if (submitButton?.disabled) return;
             if (submitButton) { submitButton.disabled = true; submitButton.textContent = 'Saving Pack...'; }
             try {
                 const packGroupId = crypto.randomUUID();
@@ -750,11 +768,15 @@ async function fetchActivePullHistoryForCars(carRecords) {
                     pack_group_id: packGroupId, slot_number: idx + 1, is_legacy: false
                 }));
                 const { data, error } = await db.from('pulls').insert(rowsToInsert).select();
-                if (error) { alert('Error submitting pack: ' + error.message); return; }
+                if (error) { showPackReceipt(null,'Save not confirmed: '+error.message+' Check Pack Search before retrying.'); return; }
+                if (!Array.isArray(data) || data.length !== count || new Set(data.map(row=>row.id)).size !== count || data.some(row=>row.id==null || row.pack_group_id!==packGroupId)) { showPackReceipt(null,'Save confirmation incomplete. Check Pack Search before retrying.'); return; }
+                showPackReceipt(data);
                 cachedAllPulls = [];
                 setLastAction('SUBMIT_PACK', data, `${packType} Pack (${count} Cards)`);
                 resetPackFormAfterSubmit();
                 await refreshAfterPullMutation();
+            } catch (error) {
+                showPackReceipt(null,'Unable to complete save verification. Check Pack Search before retrying: '+error.message);
             } finally {
                 if (submitButton) { submitButton.disabled = false; submitButton.textContent = 'Submit Entire Pack'; }
             }
