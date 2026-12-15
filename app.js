@@ -690,11 +690,11 @@ async function fetchActivePullHistoryForCars(carRecords) {
                 const priorCount = duplicateCounts===null ? null : (duplicateCounts[getCarRecordKey(car)] || 0) + (car.id !== null && car.id !== undefined ? (duplicateCounts[`name:${normaliseCarName(car.name)}`] || 0) : 0);
                 const row = document.createElement('button');
                 row.type = 'button';
-                row.className = 'car-suggestion-row w-full p-2 text-left cursor-pointer text-xs flex justify-between items-center gap-2 border-b border-slate-800 last:border-0';
+                row.className = 'car-suggestion-row car-suggestion-grid w-full p-2 text-left cursor-pointer text-xs border-b border-slate-800 last:border-0';
                 row.setAttribute('role', 'option');
                 row.innerHTML = `
                     <span class="min-w-0 text-slate-100 font-medium truncate">${escapeHtmlText(car.name)}</span>
-                    <span class="flex items-center gap-2 shrink-0">${getDuplicateBadge(priorCount)}<span class="font-mono ${classes.text}">RQ ${car.rq} • ${escapeHtmlText(car.rarity)}</span></span>
+                    <span class="suggestion-duplicate">${getDuplicateBadge(priorCount)}</span><span class="suggestion-rq font-mono ${classes.text}">RQ ${car.rq}</span><span class="suggestion-rarity font-mono ${classes.text}">${escapeHtmlText(car.rarity)}</span>
                 `;
                 row._car = car;
                 row.addEventListener('mousedown', event => event.preventDefault());
@@ -2576,9 +2576,9 @@ let packEditTypeDropdown, packEditObtainedDropdown, packEditFlavourDropdown;
                 const classes = getRarityClass(car.rarity);
                 const row = document.createElement('button');
                 row.type = 'button';
-                row.className = 'car-suggestion-row w-full p-2 text-left cursor-pointer text-xs flex justify-between items-center gap-2 border-b border-slate-800 last:border-0 rounded';
+                row.className = 'car-suggestion-row car-suggestion-grid-edit w-full p-2 text-left cursor-pointer text-xs border-b border-slate-800 last:border-0 rounded';
                 row.setAttribute('role', 'option');
-                row.innerHTML = `<span class="text-slate-100 font-medium">${escapeHtmlText(car.name)}</span><span class="font-mono ${classes.text}">RQ ${car.rq} • ${escapeHtmlText(car.rarity)}</span>`;
+                row.innerHTML = `<span class="min-w-0 text-slate-100 font-medium truncate">${escapeHtmlText(car.name)}</span><span class="suggestion-rq font-mono ${classes.text}">RQ ${car.rq}</span><span class="suggestion-rarity font-mono ${classes.text}">${escapeHtmlText(car.rarity)}</span>`;
                 row._car = car;
                 row.addEventListener('mousedown', event => event.preventDefault());
                 row.addEventListener('click', event => {
