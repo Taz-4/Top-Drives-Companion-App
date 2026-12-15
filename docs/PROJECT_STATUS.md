@@ -185,3 +185,6 @@ Automated regression tests pass for odds, luck, search and car import comparison
 
 ### 15 December 2026 — search performance development
 Owner reported car search statement timeout; error occurs before duplicate lookup. Development adds five-minute in-memory search caches, paginated eligible-car reads (normal mode), duplicate history reads, exact count/unique ID checks, invalidation after pull mutations, car import/rollback and logout. Failed duplicate lookup allows selection without badges. Expired data is not served on refresh failure. No SQL or main changes. Browser and workflow verification pending; global connection indicator and wider analytics error handling not yet implemented.
+
+### 15 December 2026 — search cache browser acceptance
+Owner confirmed isolated preview search fast, NEW/DUP badges correct, Test Car 7 count 3→4 after submission and 4→3 after Undo (screenshots), and expected edit/delete counts (owner report). Owner checked refresh test. Existing development regression workflow 49563371659 passed. Full production-scale performance, cache expiry/failure handling, manual refresh indicator and dedicated cache automated tests remain outstanding. Main and production database unchanged; release requires explicit approval.
