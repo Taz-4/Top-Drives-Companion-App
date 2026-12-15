@@ -3,7 +3,7 @@
 const el=id=>document.getElementById(id);
 let activeUser=null, generation=0;
 function lock(message){
- generation++;activeUser=null;
+ generation++;activeUser=null;clearSearchCaches();
  if(window.CarManagerHistory)window.CarManagerHistory.reset();
  el('app-shell').classList.add('hidden');el('app-shell').inert=true;
  el('auth-modal').classList.remove('hidden');el('auth-status').textContent=message;

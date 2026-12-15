@@ -102,7 +102,7 @@ el('confirm').addEventListener('click',async()=>{
  plan=null;result=null;render();
  el('status').textContent=(live?'Live import ':'Test import ')+data.import_id+' applied: '+data.updated+' updated, '+data.added+' added. Refresh comparison to verify.';
  }catch(e){plan=null;result=null;render();el('status').textContent='Import failed or response lost: '+e.message+'. Refresh comparison before retrying.';}
- finally{await refreshHistory();busy=false;buttons();}
+ finally{clearCarSearchCache();await refreshHistory();busy=false;buttons();}
 });
 el('rollback').addEventListener('click',async()=>{
  if(busy||!historyReady||lastImport===null)return;
@@ -120,7 +120,7 @@ rollbackConfirm.addEventListener('click',async()=>{
  if(error)throw error;
  plan=null;result=null;render();el('status').textContent='Rollback complete: '+data.restored+' cars restored. Refresh comparison to verify.';
  }catch(e){plan=null;result=null;render();el('status').textContent='Rollback failed or response lost: '+e.message+'. Refresh comparison before importing again.';}
- finally{await refreshHistory();busy=false;buttons();}
+ finally{clearCarSearchCache();await refreshHistory();busy=false;buttons();}
 });
 if(live){el('confirm').textContent='Confirm LIVE import';el('rollback').textContent='Rollback last LIVE import';document.querySelectorAll('[data-live-label]').forEach(n=>n.textContent=n.dataset.liveLabel);}
 buttons();
