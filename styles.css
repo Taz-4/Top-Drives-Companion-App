@@ -36,3 +36,9 @@
 .duplicate-again { color: #fbbf24; background: rgba(245, 158, 11, 0.12); border: 1px solid rgba(245, 158, 11, 0.35); }
 
 #edit-pack-modal .custom-dropdown-list { z-index: 60; }
+
+/* Consistent search result columns; edit results have no duplicate badge. */
+.car-suggestion-row.car-suggestion-grid { display:grid; grid-template-columns:minmax(0,1fr) 4.5rem 3.1rem 6rem; gap:0.4rem; align-items:center; }
+.car-suggestion-row.car-suggestion-grid-edit { display:grid; grid-template-columns:minmax(0,1fr) 3.1rem 6rem; gap:0.4rem; align-items:center; }
+.car-suggestion-grid .suggestion-duplicate .duplicate-badge { width:100%; justify-content:center; box-sizing:border-box; }
+.suggestion-rq,.suggestion-rarity { white-space:nowrap; }
