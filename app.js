@@ -28,10 +28,51 @@ const SUPABASE_URL = "https://rsoiigloqrnxxfjnaxwz.supabase.co";
             if (!data || !Array.isArray(data.cars) || data.count !== data.cars.length || !data.count) throw Error('Incomplete test snapshot');
             return data.cars.filter(c => c.is_prize === false && c.is_active === true);
         }
+        const SEARCH_CACHE_MS = 5 * 60 * 1000;
+        function createSearchCache(loader) {
+            let value=null, loadedAt=0, pending=null, generation=0;
+            return {
+                clear(){ generation++; value=null; loadedAt=0; pending=null; },
+                async get(){
+                    if(value!==null && Date.now()-loadedAt<SEARCH_CACHE_MS) return value;
+                    if(pending) return pending;
+                    const token=generation;
+                    const request=Promise.resolve().then(loader).then(rows=>{
+                        if(token!==generation) throw Error('Search data changed; please retry.');
+                        value=rows; loadedAt=Date.now(); return rows;
+                    }).finally(()=>{if(pending===request)pending=null;});
+                    pending=request; return request;
+                }
+            };
+        }
+        async function readSearchPages(table, columns, filter) {
+            const rows=[], seen=new Set();
+            for(let offset=0;;offset+=1000){
+                const {data,error,count}=await filter(db.from(table).select(columns,{count:'exact'}))
+                    .order('id',{ascending:true}).range(offset,offset+999);
+                if(error)throw error;
+                if(!Array.isArray(data)||!Number.isSafeInteger(count))throw Error('Incomplete search data response');
+                for(const row of data){
+                    if(row.id==null||seen.has(String(row.id)))throw Error('Duplicate or missing search record ID');
+                    seen.add(String(row.id)); rows.push(row);
+                }
+                if(rows.length===count)return rows;
+                if(!data.length||rows.length>count)throw Error('Search data changed during retrieval; please retry.');
+            }
+        }
+        const eligibleSearchCache=createSearchCache(async()=>{
+            if(regressionMode)return regressionCars();
+            const rows=await readSearchPages('cars','id,name,rarity,rq',q=>q.eq('is_prize',false).eq('is_active',true));
+            if(!rows.length)throw Error('No eligible cars returned; please refresh.');
+            return rows;
+        });
+        const duplicateSearchCache=createSearchCache(()=>readSearchPages('pulls','id,car_id,car_name',q=>q.or('is_legacy.is.null,is_legacy.eq.false')));
+        function clearCarSearchCache(){eligibleSearchCache.clear();}
+        function clearSearchCaches(){eligibleSearchCache.clear();duplicateSearchCache.clear();}
         async function searchEligibleCars(query) {
             if (!regressionMode && !productionUploader) return db.from('cars').select('id, name, rarity, rq').ilike('name', `%${query}%`).order('rq', {ascending:false}).limit(300);
             try {
-                const cars = await regressionCars();
+                const cars = await eligibleSearchCache.get();
                 const normalise = value => String(value).toLowerCase().replace(/['’]/g,'');
                 return {data:cars.filter(c=>normalise(c.name).includes(normalise(query))).sort((a,b)=>b.rq-a.rq).slice(0,300),error:null};
             } catch(error) {return {data:null,error};}
@@ -541,6 +582,7 @@ async function fetchActivePullHistoryForCars(carRecords) {
         }
 
         async function refreshAfterPullMutation(refreshFilterSetup = false) {
+            duplicateSearchCache.clear();
             cachedAllPulls = [];
             await loadPulls();
             if (!document.getElementById('tab-content-analytics').classList.contains('hidden')) await loadAnalyticsData();
@@ -622,12 +664,16 @@ async function fetchActivePullHistoryForCars(carRecords) {
 
             let duplicateCounts;
             try {
-                const history = await fetchActivePullHistoryForCars(data);
+                const allHistory = await duplicateSearchCache.get();
+                const ids = new Set(data.map(car=>String(car.id)));
+                const names = new Set(data.map(car=>car.name.trim()));
+                const history = allHistory.filter(row=>row.car_id!=null ? ids.has(String(row.car_id)) : names.has(row.car_name));
                 if (requestId !== slotSearchRequestIds[slotIndex] || input.value.trim() !== query) return;
                 duplicateCounts = getDuplicateCounts(history);
             } catch (duplicateError) {
                 console.error('Could not check existing pulls for car search:', duplicateError);
-                suggestions.innerHTML = `<div class="p-2 text-xs text-red-400">Could not check previous pulls: ${escapeHtmlText(duplicateError.message)}</div>`; return;
+                if (requestId !== slotSearchRequestIds[slotIndex] || input.value.trim() !== query) return;
+                duplicateCounts = null;
             }
 
             // Earlier selections in this unsaved pack count as prior pulls.
@@ -635,13 +681,13 @@ async function fetchActivePullHistoryForCars(carRecords) {
                 const selectedCar = activeSlotsData[i];
                 if (!selectedCar) continue;
                 const key = getCarRecordKey(selectedCar);
-                duplicateCounts[key] = (duplicateCounts[key] || 0) + 1;
+                if(duplicateCounts) duplicateCounts[key] = (duplicateCounts[key] || 0) + 1;
             }
 
-            suggestions.innerHTML = '';
+            suggestions.innerHTML = duplicateCounts===null ? '<div class="p-2 text-xs text-amber-400">Previous pull counts unavailable. Cars can still be selected.</div>' : '';
             data.forEach(car => {
                 const classes = getRarityClass(car.rarity);
-                const priorCount = (duplicateCounts[getCarRecordKey(car)] || 0) + (car.id !== null && car.id !== undefined ? (duplicateCounts[`name:${normaliseCarName(car.name)}`] || 0) : 0);
+                const priorCount = duplicateCounts===null ? null : (duplicateCounts[getCarRecordKey(car)] || 0) + (car.id !== null && car.id !== undefined ? (duplicateCounts[`name:${normaliseCarName(car.name)}`] || 0) : 0);
                 const row = document.createElement('button');
                 row.type = 'button';
                 row.className = 'car-suggestion-row w-full p-2 text-left cursor-pointer text-xs flex justify-between items-center gap-2 border-b border-slate-800 last:border-0';
