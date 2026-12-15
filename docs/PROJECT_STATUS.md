@@ -191,3 +191,9 @@ Owner confirmed isolated preview search fast, NEW/DUP badges correct, Test Car 7
 
 ### 15 December 2026 — production search and dropdown alignment
 Production merge 9f559f6 passed Pages and regression workflows. Owner reported intermittent timeout initially, then ~3 seconds cold search and instantaneous subsequent searches. Outage cause unconfirmed. Owner approved aligned dropdown layout; development uses fixed badge/RQ/rarity columns, edit dropdown retains no duplicate badge. Browser visual acceptance pending. No database changes.
+
+### 15 December 2026 — dedicated pack entry layout
+Owner approved removal of redundant Recent Logged Pulls panel in favour of Pack Search. Development centres logger at max 900px, retains single-line aligned search results with tighter mobile metadata spacing, removes recent-table-only queries on startup/tab switch/mutation. Pack Search, undo, exports, cache invalidation and historical data retained. Desktop/mobile acceptance and regression verification pending; no SQL changes.
+
+### 15 December 2026 — logger receipt acceptance
+Owner screenshots confirm desktop single/five-card receipt, expansion and Undo message; owner reports Pack Search works and mobile layout looks good. Added conditional bottom scroll clearance for open car suggestions and singular card wording. Retest bottom dropdown clearance and check mobile search before release. Failed save handling remains untested; production unchanged.

@@ -174,6 +174,7 @@ const SUPABASE_URL = "https://rsoiigloqrnxxfjnaxwz.supabase.co";
                     return;
                 }
                 clearLastAction();
+                showPackReceipt(null, action.type === 'SUBMIT_PACK' ? 'Last pack submission undone.' : 'Last action undone. See Pack Search for current records.');
                 await refreshAfterPullMutation(action.type === 'EDIT_PACK' || action.type === 'DELETE_PACK');
             } finally {
                 button.disabled = !lastAction;
@@ -412,8 +413,7 @@ const SUPABASE_URL = "https://rsoiigloqrnxxfjnaxwz.supabase.co";
                 loadCalendarData();
             } else if (tabName === 'filtered') {
                 loadFilteredStatsSetup();
-            } else if (tabName === 'logger') {
-                loadPulls();
+
             }
         }
 
@@ -582,9 +582,9 @@ async function fetchActivePullHistoryForCars(carRecords) {
         }
 
         async function refreshAfterPullMutation(refreshFilterSetup = false) {
+            if (refreshFilterSetup || !document.getElementById('tab-content-filtered').classList.contains('hidden')) clearPackReceipt();
             duplicateSearchCache.clear();
             cachedAllPulls = [];
-            await loadPulls();
             if (!document.getElementById('tab-content-analytics').classList.contains('hidden')) await loadAnalyticsData();
             else if (!document.getElementById('tab-content-calendar').classList.contains('hidden')) await loadCalendarData();
             else if (!document.getElementById('tab-content-filtered').classList.contains('hidden')) {
@@ -720,6 +720,21 @@ async function fetchActivePullHistoryForCars(carRecords) {
             if (nextInput) nextInput.focus();
         }
 
+        function clearPackReceipt() {
+            const el=document.getElementById('pack-save-receipt');
+            if(el){el.classList.add('hidden');el.replaceChildren();}
+        }
+        function showPackReceipt(rows, message) {
+            const el=document.getElementById('pack-save-receipt');
+            el.classList.remove('hidden');
+            if(!rows){
+                el.innerHTML='<div class="rounded border border-amber-700 bg-slate-900 p-3 text-sm text-amber-300">'+escapeHtmlText(message)+'</div>';
+                return;
+            }
+            const first=rows[0], time=new Date().toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'});
+            el.innerHTML='<details class="rounded border border-emerald-700 bg-emerald-950/30 p-3"><summary class="cursor-pointer text-emerald-300 text-sm font-semibold">✓ Pack successfully logged <span class="block text-xs font-normal text-slate-300 mt-1">'+escapeHtmlText(first.pack_type)+' · '+rows.length+(rows.length===1?' card saved · ':' cards saved · ')+time+'</span></summary><div class="mt-3 space-y-2">'+rows.slice().sort((a,b)=>a.slot_number-b.slot_number).map(row=>'<div class="flex items-center gap-2 text-xs"><span class="flex-1 min-w-0 break-words">'+escapeHtmlText(row.car_name)+'</span><span class="shrink-0 font-mono '+getRarityClass(row.car_rarity).text+'">RQ '+escapeHtmlText(String(row.car_rq))+' · '+escapeHtmlText(row.car_rarity)+'</span></div>').join('')+'<div class="text-xs text-emerald-300">Confirmed saved to Supabase</div><button type="button" onclick="switchTab(\'filtered\')" class="text-xs text-emerald-300 underline">Open Pack Search</button></div></details>';
+        }
+
         async function submitPack() {
             const date = document.getElementById('date-pulled').value;
             const packType = canonicalPackType(document.getElementById('pack-type').value);
@@ -743,6 +758,7 @@ async function fetchActivePullHistoryForCars(carRecords) {
             }
 
             const submitButton = document.querySelector('button[onclick="submitPack()"]');
+            if (submitButton?.disabled) return;
             if (submitButton) { submitButton.disabled = true; submitButton.textContent = 'Saving Pack...'; }
             try {
                 const packGroupId = crypto.randomUUID();
@@ -752,11 +768,15 @@ async function fetchActivePullHistoryForCars(carRecords) {
                     pack_group_id: packGroupId, slot_number: idx + 1, is_legacy: false
                 }));
                 const { data, error } = await db.from('pulls').insert(rowsToInsert).select();
-                if (error) { alert('Error submitting pack: ' + error.message); return; }
+                if (error) { showPackReceipt(null,'Save not confirmed: '+error.message+' Check Pack Search before retrying.'); return; }
+                if (!Array.isArray(data) || data.length !== count || new Set(data.map(row=>row.id)).size !== count || data.some(row=>row.id==null || row.pack_group_id!==packGroupId)) { showPackReceipt(null,'Save confirmation incomplete. Check Pack Search before retrying.'); return; }
+                showPackReceipt(data);
                 cachedAllPulls = [];
                 setLastAction('SUBMIT_PACK', data, `${packType} Pack (${count} Cards)`);
                 resetPackFormAfterSubmit();
                 await refreshAfterPullMutation();
+            } catch (error) {
+                showPackReceipt(null,'Unable to complete save verification. Check Pack Search before retrying: '+error.message);
             } finally {
                 if (submitButton) { submitButton.disabled = false; submitButton.textContent = 'Submit Entire Pack'; }
             }
@@ -771,33 +791,6 @@ async function fetchActivePullHistoryForCars(carRecords) {
                 return `${parseInt(parts[2], 10)}-${months[monthIdx]}-${parts[0]}`;
             }
             return dateString;
-        }
-
-        async function loadPulls() {
-            const tbody = document.getElementById('pulls-table-body');
-            tbody.innerHTML = '<tr><td colspan="9" class="p-4 text-center text-slate-500">Loading recent pulls...</td></tr>';
-            const { data, error } = await db.from('pulls')
-                .select('*')
-                .or('is_legacy.is.null,is_legacy.eq.false')
-                .order('created_at', { ascending: false })
-                .order('slot_number', { ascending: true })
-                .limit(30);
-            if (error) {
-                tbody.innerHTML = `<tr><td colspan="9" class="p-4 text-center text-red-400">Error loading pulls: ${escapeHtmlText(error.message)}</td></tr>`; return;
-            }
-            if (!data || !data.length) {
-                tbody.innerHTML = '<tr><td colspan="9" class="p-4 text-center text-slate-500">No logged pulls found</td></tr>'; return;
-            }
-            const normalised = data.map(row => ({ ...row, pack_type: canonicalPackType(row.pack_type) }));
-            try {
-                const history = await fetchActivePullHistoryForCars(normalised);
-                const priorById = getPriorCountByPullId(history);
-                normalised.forEach(row => { row.duplicatePriorCount = priorById.has(String(row.id)) ? priorById.get(String(row.id)) : null; });
-            } catch (duplicateError) {
-                console.error('Could not calculate recent pull duplicate labels:', duplicateError);
-                normalised.forEach(row => { row.duplicatePriorCount = null; });
-            }
-            tbody.innerHTML = renderTableRows(normalised);
         }
 
         async function fetchAllDatabaseCars() {
@@ -2764,7 +2757,7 @@ async function fetchAllActivePullsForExport() {
         }
         // Authenticated startup is controlled by app-auth.js.
         async function initAuthenticatedApp() {
-            await loadPulls();
+            // Pack history is loaded on demand in Pack Search.
         }
 
 
