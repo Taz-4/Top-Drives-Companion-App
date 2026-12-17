@@ -197,3 +197,6 @@ Owner approved removal of redundant Recent Logged Pulls panel in favour of Pack 
 
 ### 15 December 2026 — logger receipt acceptance
 Owner screenshots confirm desktop single/five-card receipt, expansion and Undo message; owner reports Pack Search works and mobile layout looks good. Added conditional bottom scroll clearance for open car suggestions and singular card wording. Retest bottom dropdown clearance and check mobile search before release. Failed save handling remains untested; production unchanged.
+
+### 17 December 2026 — Pack Logger header on development
+Reused the car-and-cards favicon beside the white heading. Font weight distinguishes Top Drives from Pack Logger. Header controls wrap in groups, keeping the export buttons together. All 17 Node tests passed locally. Static checks confirmed the heading, SVG path, button IDs and handlers. Width estimates at 320–1440 px used seven fonts. Check the test site on desktop and mobile with Undo ready and after logging a test pack. No database or production changes.
