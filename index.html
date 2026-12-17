@@ -22,19 +22,28 @@
 
     <div id="app-shell" inert class="max-w-[1400px] mx-auto space-y-6 hidden">
         <!-- Header -->
-        <div class="flex flex-wrap justify-between items-center gap-3">
-            <div class="flex flex-wrap items-center gap-3">
-                <h1 class="text-2xl font-black tracking-tight brand-title">Top Drives Pack Logger</h1>
-                <button id="global-undo-btn" onclick="triggerGlobalUndo()" disabled class="bg-slate-800 border border-slate-700 text-slate-500 font-medium text-xs px-3 py-1.5 rounded flex items-center space-x-1.5 cursor-not-allowed transition">
-                    <span>↩</span>
-                    <span id="undo-label">Undo (Ready)</span>
-                </button>
-                <button id="export-csv-btn" onclick="exportActivePulls('csv')" class="bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-300 font-medium text-xs px-3 py-1.5 rounded transition">Export CSV</button>
-                <button id="export-json-btn" onclick="exportActivePulls('json')" class="bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-300 font-medium text-xs px-3 py-1.5 rounded transition">Export JSON</button>
+        <header class="flex flex-wrap items-center gap-x-6 gap-y-3">
+            <h1 class="brand-title flex items-center gap-1 mr-auto font-extrabold tracking-tight text-white">
+                <img src="./favicon.svg" alt="" width="48" height="48" class="shrink-0">
+                <span>Top Drives <span class="font-medium">Pack Logger</span></span>
+            </h1>
+            <div class="flex flex-wrap items-center gap-x-6 gap-y-3">
+                <div class="flex flex-wrap items-center gap-2">
+                    <button id="global-undo-btn" onclick="triggerGlobalUndo()" disabled class="bg-slate-800 border border-slate-700 text-slate-500 font-medium text-xs px-3 py-1.5 rounded flex items-center space-x-1.5 cursor-not-allowed transition">
+                        <span>↩</span>
+                        <span id="undo-label">Undo (Ready)</span>
+                    </button>
+                    <div class="flex flex-wrap gap-2">
+                        <button id="export-csv-btn" onclick="exportActivePulls('csv')" class="bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-300 font-medium text-xs px-3 py-1.5 rounded transition">Export CSV</button>
+                        <button id="export-json-btn" onclick="exportActivePulls('json')" class="bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-300 font-medium text-xs px-3 py-1.5 rounded transition">Export JSON</button>
+                    </div>
+                </div>
+                <div class="flex flex-wrap items-center gap-3">
+                    <button id="auth-logout" class="bg-slate-800 rounded px-3 py-2 text-sm">Sign out</button>
+                    <span id="db-status" class="bg-emerald-900/50 text-emerald-400 text-xs px-3 py-1 rounded border border-emerald-700">Database Connected</span>
+                </div>
             </div>
-            <button id="auth-logout" class="bg-slate-800 rounded px-3 py-2 text-sm">Sign out</button>
-            <span id="db-status" class="bg-emerald-900/50 text-emerald-400 text-xs px-3 py-1 rounded border border-emerald-700">Database Connected</span>
-        </div>
+        </header>
 
         <!-- Tabs -->
         <div class="border-b border-slate-800">
