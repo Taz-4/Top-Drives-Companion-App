@@ -200,3 +200,6 @@ Owner screenshots confirm desktop single/five-card receipt, expansion and Undo m
 
 ### 17 December 2026 — Pack Logger header on development
 Reused the car-and-cards favicon beside the white heading. Font weight distinguishes Top Drives from Pack Logger. Header controls wrap in groups, keeping the export buttons together. All 17 Node tests passed locally. Static checks confirmed the heading, SVG path, button IDs and handlers. Width estimates at 320–1440 px used seven fonts. Check the test site on desktop and mobile with Undo ready and after logging a test pack. No database or production changes.
+
+### 17 December 2026 — Sticker Book stage 1
+Owner approved the header and it was released as main cd15d779; Pages logs and deployed artifact confirmed the new title and SVG. Started the Sticker Book on development with a standalone, read-only collection audit and development plan. Added three regression fixtures executing the audit SELECT using a local in-memory SQLite database: identity resolution and exclusions, empty collection, and the original isolated seven-car seed. All three passed; real PostgreSQL execution and owner-reported production/test audit totals are pending. No runtime changes, database writes, image uploads or production changes in this checkpoint.
