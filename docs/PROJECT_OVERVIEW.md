@@ -13,7 +13,7 @@ The app remains a personal logger. A public version might be considered only onc
 ## Functional map
 | Area | Behaviour |
 |---|---|
-| Pack Logger | Date, card count, pack type, acquisition method, regular/non-regular flavour, ordered car slots; searchable car selection, duplicate indicators, recent 30 cards. |
+| Pack Logger | Date, card count, pack type, acquisition method, regular/non-regular flavour, ordered car slots; searchable car selection, duplicate indicators, save receipt and an optional Same as last pack switch. |
 | Analytics & Statistics | Pack/card totals, recent activity, best pulls, rarity distribution, expected-versus-actual counts, high-rarity luck, timeline, most packed cars and RQ analytics. |
 | Calendar Heatmap | Date-based activity, filters, month navigation and selected-day details including total packs and counts by canonical pack type, independent of rarity filters. Daily high-rarity luck is labelled explicitly. |
 | Pack Search | Filtered statistics and matching packs/pulls, paging, individual and pack metadata editing/deletion. |
@@ -46,6 +46,8 @@ Static HTML/CSS and vanilla JavaScript on GitHub Pages; Tailwind CDN and Supabas
 - car_manager_test: isolated car management tables and test pulls table. Regression mode still reads live pull history; not a complete staging environment.
 
 ## Business rules
+After a confirmed save, the logger still clears the pack details and cars, keeping the selected date and card count. Same as last pack is off by default. Switching it on copies the last confirmed pack type, source, regular status, flavour and count for one opening. The user chooses new cars and submits separately. Switching off restores prior form details. Manual edits take priority and a failed save keeps the form available for retry. Repeat settings are held only in the current page and cleared on Undo or sign-out.
+
 Pack submit creates one UUID and inserts one row per selected card with 1-based slot number. Regular packs use subtype Regular; non-regular require flavour. Carbon Fibre/Fiber spelling is canonicalised to Carbon Fiber. Legacy pulls are retained but excluded from active calculations/export by is_legacy filtering (null or false is active). These originated in the owner's manually maintained spreadsheet: car details and RQ were typed by hand, some cards were not logged, typos are possible and no official car identifiers were recorded. They are historical evidence, not a statistically complete sample or reliable basis for tracking changes in car RQ. The original spreadsheet remains available to the owner. Both Top 10 tables and Pack Logger duplicate counts use the same exact car identity. The full authenticated catalogue snapshot indexes stable IDs, RIDs and GUIDs. A reviewed list links historical catalogue identifiers to stable IDs. Conflicts, unknown IDs, inactive cars and prize variants stay out of the packable ranking. The tables show exclusion totals and current model year, RQ and rarity. Historical cards remain in the log, filters and pack totals. Earlier selections in the current unsaved pack count towards the next slot's duplicate badge.
 
 The current snapshot RPC returns cars only. The app also accepts an optional aliases array. The read-only collection audit checks the same reviewed list alongside public.car_id_aliases. Keep both definitions in sync using the parity test. Never merge by display name alone. Do not alter the database alias table without accounting for the import rollback guard.
