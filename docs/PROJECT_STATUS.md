@@ -200,3 +200,16 @@ Owner screenshots confirm desktop single/five-card receipt, expansion and Undo m
 
 ### 17 December 2026 — Pack Logger header on development
 Reused the car-and-cards favicon beside the white heading. Font weight distinguishes Top Drives from Pack Logger. Header controls wrap in groups, keeping the export buttons together. All 17 Node tests passed locally. Static checks confirmed the heading, SVG path, button IDs and handlers. Width estimates at 320–1440 px used seven fonts. Check the test site on desktop and mobile with Undo ready and after logging a test pack. No database or production changes.
+
+### 17 December 2026 — Sticker Book stage 1
+Owner approved the header and it was released as main cd15d779; Pages logs and deployed artifact confirmed the new title and SVG. Started the Sticker Book on development with a standalone, read-only collection audit and development plan. Added three regression fixtures executing the audit SELECT using a local in-memory SQLite database: identity resolution and exclusions, empty collection, and the original isolated seven-car seed. All three passed; real PostgreSQL execution and owner-reported production/test audit totals are pending. No runtime changes, database writes, image uploads or production changes in this checkpoint.
+
+### 21 December 2026 — car identity and ranking consistency on development
+
+Both Top 10 tables and the Pack Logger now count by the same catalogue identity. Model year, current RQ and current rarity are displayed together. Ties use RQ, name, year and ID. Search filters and historical odds still use recorded values. The read-only collection audit combines the same reviewed identifiers with any database aliases and reports conflicts. No production or schema change. Do not insert aliases casually, as the existing rollback checks compare the alias snapshot.
+
+The two older calculations were reproduced against an owner export. The replacement tables matched in an offline Node test with simulated Supabase reads and DOM. The collection query produced the same eligible totals in SQLite. Separate regression cases cover version splits, alias collisions, prize exclusion, duplicate badges, ties, pagination and the SQL mapping. All 27 tests passed locally. Preview UI and live PostgreSQL remain unverified. Check both unfiltered tables and logger badges on the isolated preview before release. No private pull records are included.
+
+### 21 December 2026 — distinguish replacement cars by year
+
+The owner will correct historical prize selections manually. Added a leading model year to replacement suggestions and the selected preview, including keyboard selection. The stored car name and save behaviour are unchanged. All 28 tests passed locally. Replayed the five catalogue selections offline with no saves. No edits to historical data or automatic reassignment of prize IDs. Confirm on preview before release.
