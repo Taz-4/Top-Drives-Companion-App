@@ -108,6 +108,21 @@
             <div class="pack-logger-form bg-slate-800 p-6 rounded-lg border border-slate-700 space-y-4 h-fit">
                 <h2 class="text-lg font-bold text-slate-200">Log New Pack Opening</h2>
                 <div id="pack-save-receipt" class="hidden" aria-live="polite"></div>
+                <div id="repeat-pack-row" hidden>
+                    <label class="flex items-center gap-3 cursor-pointer rounded-lg border border-slate-700 bg-slate-900/60 px-3 py-2.5">
+                        <span class="flex-1 min-w-0">
+                            <span id="repeat-pack-label" class="block text-sm font-medium text-slate-100">Same as last pack</span>
+                            <span id="repeat-pack-summary" class="block text-xs text-slate-400 break-words"></span>
+                        </span>
+                        <input type="checkbox" role="switch" id="repeat-pack" autocomplete="off"
+                               aria-labelledby="repeat-pack-label" aria-describedby="repeat-pack-summary repeat-pack-help"
+                               class="sr-only peer">
+                        <span aria-hidden="true" class="shrink-0 w-10 h-6 rounded-full bg-slate-600 p-1 peer-checked:bg-emerald-600 peer-focus-visible:ring-2 peer-focus-visible:ring-emerald-300 peer-focus-visible:ring-offset-2 peer-focus-visible:ring-offset-slate-900">
+                            <span class="block w-4 h-4 rounded-full bg-white motion-safe:transition-transform"></span>
+                        </span>
+                    </label>
+                    <p id="repeat-pack-help" class="mt-1 text-xs text-slate-400" role="status">Applies to the next pack only.</p>
+                </div>
                 <hr class="border-slate-700/60 my-2">
 
                 <div class="grid grid-cols-2 gap-3">

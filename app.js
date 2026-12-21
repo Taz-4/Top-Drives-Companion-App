@@ -183,6 +183,7 @@ const SUPABASE_URL = "https://rsoiigloqrnxxfjnaxwz.supabase.co";
                     return;
                 }
                 clearLastAction();
+                repeatPack.clear();
                 showPackReceipt(null, action.type === 'SUBMIT_PACK' ? 'Last pack submission undone.' : 'Last action undone. See Pack Search for current records.');
                 await refreshAfterPullMutation(action.type === 'EDIT_PACK' || action.type === 'DELETE_PACK');
             } finally {
@@ -255,7 +256,10 @@ const SUPABASE_URL = "https://rsoiigloqrnxxfjnaxwz.supabase.co";
             deleteOption(optionToDelete) {
                 this.options = this.options.filter(opt => opt !== optionToDelete);
                 this.saveOptions();
-                if (this.input.value === optionToDelete) this.input.value = '';
+                if (this.input.value === optionToDelete) {
+                    this.input.value = '';
+                    this.input.dispatchEvent(new Event('change'));
+                }
                 this.render();
             }
 
@@ -284,6 +288,7 @@ const SUPABASE_URL = "https://rsoiigloqrnxxfjnaxwz.supabase.co";
                 } else {
                     this.input.value = option.value;
                 }
+                this.input.dispatchEvent(new Event('change'));
                 this.close();
                 this.focusNext();
             }
@@ -720,6 +725,88 @@ const SUPABASE_URL = "https://rsoiigloqrnxxfjnaxwz.supabase.co";
             });
         }
 
+        // Keep only the last confirmed pack's settings in this page. Never copy
+        // a date, a pack ID or a car, and never submit from the switch.
+        const repeatPack = (() => {
+            const field = id => document.getElementById(id);
+            const toggle = field('repeat-pack');
+            // An older cached page can still use the normal logger during deployment.
+            if (!toggle) return {remember(){}, clear(){}, setBusy(){}};
+            const row = field('repeat-pack-row');
+            const summary = field('repeat-pack-summary');
+            const help = field('repeat-pack-help');
+            const count = field('card-count-select');
+            const type = field('pack-type');
+            const obtained = field('obtained');
+            const regular = field('regular-pack');
+            const flavour = field('pack-subtype');
+            let saved = null;
+            let draft = null;
+
+            function write(details, restoring = false) {
+                if (count.value !== details.count) {
+                    // Rebuilding slots discards choices. Never do that mid-entry.
+                    const started = activeSlotsData.some((car, i) => car || field('slot-input-' + i)?.value.trim());
+                    if (started && !restoring) return false;
+                    if (!started) {
+                        count.value = details.count;
+                        generateCardSlots();
+                    }
+                }
+                type.value = details.type;
+                obtained.value = details.obtained;
+                regular.value = details.regular;
+                flavour.value = details.flavour;
+                toggleFlavourField();
+                return true;
+            }
+
+            function release() {
+                toggle.checked = false;
+                draft = null;
+                help.textContent = 'Applies to the next pack only.';
+            }
+
+            function clear() {
+                if (draft) write(draft, true);
+                release();
+                saved = null;
+                summary.textContent = '';
+                row.hidden = true;
+            }
+
+            function remember(pack) {
+                release();
+                saved = pack;
+                summary.textContent = [pack.type, pack.obtained, pack.flavour,
+                    pack.count + (pack.count === '1' ? ' card' : ' cards')].join(' · ');
+                row.hidden = false;
+            }
+
+            toggle.addEventListener('change', () => {
+                if (!toggle.checked || !saved) {
+                    if (draft) write(draft, true);
+                    release();
+                    return;
+                }
+                draft = {count: count.value, type: type.value, obtained: obtained.value,
+                    regular: regular.value, flavour: flavour.value};
+                if (!write(saved)) {
+                    release();
+                    help.textContent = 'Card count differs. Your current entries have been kept.';
+                    return;
+                }
+                help.textContent = 'Using the last pack details. Turns off after saving.';
+                field('slot-input-0')?.focus();
+            });
+            // Manual edits take precedence, including values picked from the custom lists.
+            for (const input of [type, obtained, regular, flavour, count]) {
+                input.addEventListener('input', release);
+                input.addEventListener('change', release);
+            }
+            return {remember, clear, setBusy(busy) { toggle.disabled = busy; }};
+        })();
+
         function resetPackFormAfterSubmit() {
             document.getElementById('pack-type').value = '';
             document.getElementById('obtained').value = '';
@@ -867,6 +954,7 @@ const SUPABASE_URL = "https://rsoiigloqrnxxfjnaxwz.supabase.co";
         }
 
         function clearPackReceipt() {
+            repeatPack.clear();
             const el=document.getElementById('pack-save-receipt');
             if(el){el.classList.add('hidden');el.replaceChildren();}
         }
@@ -906,6 +994,7 @@ const SUPABASE_URL = "https://rsoiigloqrnxxfjnaxwz.supabase.co";
             const submitButton = document.querySelector('button[onclick="submitPack()"]');
             if (submitButton?.disabled) return;
             if (submitButton) { submitButton.disabled = true; submitButton.textContent = 'Saving Pack...'; }
+            repeatPack.setBusy(true);
             try {
                 const packGroupId = crypto.randomUUID();
                 const rowsToInsert = activeSlotsData.slice(0, count).map((car, idx) => ({
@@ -919,11 +1008,14 @@ const SUPABASE_URL = "https://rsoiigloqrnxxfjnaxwz.supabase.co";
                 showPackReceipt(data);
                 cachedAllPulls = [];
                 setLastAction('SUBMIT_PACK', data, `${packType} Pack (${count} Cards)`);
+                repeatPack.remember({count: String(count), type: packType, obtained,
+                    regular: regularPack, flavour: packSubtype});
                 resetPackFormAfterSubmit();
                 await refreshAfterPullMutation();
             } catch (error) {
                 showPackReceipt(null,'Unable to complete save verification. Check Pack Search before retrying: '+error.message);
             } finally {
+                repeatPack.setBusy(false);
                 if (submitButton) { submitButton.disabled = false; submitButton.textContent = 'Submit Entire Pack'; }
             }
         }

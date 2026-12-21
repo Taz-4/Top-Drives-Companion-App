@@ -213,3 +213,9 @@ The two older calculations were reproduced against an owner export. The replacem
 ### 21 December 2026 — distinguish replacement cars by year
 
 The owner will correct historical prize selections manually. Added a leading model year to replacement suggestions and the selected preview, including keyboard selection. The stored car name and save behaviour are unchanged. All 28 tests passed locally. Replayed the five catalogue selections offline with no saves. No edits to historical data or automatic reassignment of prize IDs. Confirm on preview before release.
+
+### 21 December 2026 — repeat the previous pack once on development
+
+Added Same as last pack below the save receipt. It appears after a confirmed submission and turns off after each successful save. The switch restores only the pack settings and keeps the chosen date. New cars and a new pack group are required. The control preserves selected cars, clears on Undo and sign-out, and cannot overwrite a different card count mid-entry. The earlier car identity and year changes were released in ebc5396.
+
+All 34 local Node tests passed, including six new offline logger cases covering back-to-back special and regular packs, draft restoration, failed saves, Undo, cleanup and pending submissions. Static markup checks passed. Browser acceptance on the isolated preview remains outstanding. No database changes or production release for the switch.
