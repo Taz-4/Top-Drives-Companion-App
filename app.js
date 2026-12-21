@@ -22,12 +22,14 @@ const SUPABASE_URL = "https://rsoiigloqrnxxfjnaxwz.supabase.co";
             banner.textContent = 'TEST REGRESSION MODE — test cars only; pack writes blocked';
             document.body.prepend(banner);
         }
-        async function regressionCars() {
+        async function loadCardCatalogue() {
             const {data,error} = await db.rpc(productionUploader && !regressionMode ? 'car_manager_snapshot' : 'car_manager_test_snapshot');
             if (error) throw error;
-            if (!data || !Array.isArray(data.cars) || data.count !== data.cars.length || !data.count) throw Error('Incomplete test snapshot');
-            return data.cars.filter(c => c.is_prize === false && c.is_active === true);
+            if (!Array.isArray(data?.cars) || data.count !== data.cars.length || !data.count) throw Error('Incomplete car catalogue');
+            return buildCardIndex(data.cars, data.aliases);
         }
+        const catalogueCache = createSearchCache(loadCardCatalogue);
+
         const SEARCH_CACHE_MS = 5 * 60 * 1000;
         function createSearchCache(loader) {
             let value=null, loadedAt=0, pending=null, generation=0;
@@ -47,11 +49,14 @@ const SUPABASE_URL = "https://rsoiigloqrnxxfjnaxwz.supabase.co";
         }
         async function readSearchPages(table, columns, filter) {
             const rows=[], seen=new Set();
+            let total;
             for(let offset=0;;offset+=1000){
                 const {data,error,count}=await filter(db.from(table).select(columns,{count:'exact'}))
                     .order('id',{ascending:true}).range(offset,offset+999);
                 if(error)throw error;
                 if(!Array.isArray(data)||!Number.isSafeInteger(count))throw Error('Incomplete search data response');
+                if(total !== undefined && count !== total) throw Error('Record count changed during retrieval. Please retry.');
+                total = count;
                 for(const row of data){
                     if(row.id==null||seen.has(String(row.id)))throw Error('Duplicate or missing search record ID');
                     seen.add(String(row.id)); rows.push(row);
@@ -60,19 +65,23 @@ const SUPABASE_URL = "https://rsoiigloqrnxxfjnaxwz.supabase.co";
                 if(!data.length||rows.length>count)throw Error('Search data changed during retrieval; please retry.');
             }
         }
-        const eligibleSearchCache=createSearchCache(async()=>{
-            if(regressionMode)return regressionCars();
-            const rows=await readSearchPages('cars','id,name,rarity,rq',q=>q.eq('is_prize',false).eq('is_active',true));
-            if(!rows.length)throw Error('No eligible cars returned; please refresh.');
-            return rows;
-        });
-        const duplicateSearchCache=createSearchCache(()=>readSearchPages('pulls','id,car_id,car_name',q=>q.or('is_legacy.is.null,is_legacy.eq.false')));
-        function clearCarSearchCache(){eligibleSearchCache.clear();}
-        function clearSearchCaches(){eligibleSearchCache.clear();duplicateSearchCache.clear();}
+        const duplicateSearchCache=createSearchCache(()=>readSearchPages('pulls','id,car_id',q=>q.or('is_legacy.is.null,is_legacy.eq.false')));
+        function clearCarSearchCache(){
+            filteredRequest++;
+            catalogueCache.clear();
+            cachedAnalyticsCarCounts = null;
+        }
+        function clearSearchCaches(){
+            clearCarSearchCache();
+            duplicateSearchCache.clear();
+            cachedAllPulls = [];
+            filteredMatchedPulls = [];
+            filteredMatchedPackGroups = [];
+        }
         async function searchEligibleCars(query) {
-            if (!regressionMode && !productionUploader) return db.from('cars').select('id, name, rarity, rq').ilike('name', `%${query}%`).order('rq', {ascending:false}).limit(300);
             try {
-                const cars = await eligibleSearchCache.get();
+                const cars = (await catalogueCache.get()).eligible;
+                if (!cars.length) throw Error('No eligible cars returned. Please refresh.');
                 const normalise = value => String(value).toLowerCase().replace(/['’]/g,'');
                 return {data:cars.filter(c=>normalise(c.name).includes(normalise(query))).sort((a,b)=>b.rq-a.rq).slice(0,300),error:null};
             } catch(error) {return {data:null,error};}
@@ -84,7 +93,7 @@ const SUPABASE_URL = "https://rsoiigloqrnxxfjnaxwz.supabase.co";
         let currentEditPullId = null;
         let pendingEditSelection = null;
         let cachedAllPulls = [];
-        let cachedAnalyticsCarCounts = [];
+        let cachedAnalyticsCarCounts = null;
 
         // Pack Search state
         let filteredMatchedPulls = [];
@@ -457,99 +466,239 @@ const SUPABASE_URL = "https://rsoiigloqrnxxfjnaxwz.supabase.co";
             }
         }
 
-async function fetchActivePullHistoryForCars(carRecords) {
-            const records = Array.isArray(carRecords) ? carRecords : [];
-            const ids = [...new Set(records.map(car => car && (car.id !== undefined ? car.id : car.car_id)).filter(value => value !== null && value !== undefined && value !== ''))];
-            const names = [...new Set(records.map(car => ((car && (car.name || car.car_name)) || '').trim()).filter(Boolean))];
-            const history = [];
-            const pageSize = 1000;
+        // Exact historical catalogue IDs, reviewed against model year, variant, RQ and rarity.
+        // No name matching at runtime. Keep these separate from the importer's primary IDs.
+        const reviewedCardAliases = new Map([
+            ["AC_Ace_2.6_1961", "AC_Ace_26_1961"],
+            ["Alfa_Romeo_156_2.5_V6_1998", "Alfa_Romeo_156_25_V6_1998"],
+            ["Alfa_Romeo_166_Ti_3.2_V6_24V_2003", "Alfa_Romeo_166_Ti_32_V6_24V_2003"],
+            ["Alfa_Romeo_33_1.5_4x4_Giardinetta_1984", "Alfa_Romeo_33_15_4x4_Giardinetta__1984"],
+            ["Alfa_Romeo_Alfa_6_1983", "Alfa_Romeo_Alfa_6_1980"],
+            ["Alfa_Romeo_Alfetta_2.0i_CEM_1983", "Alfa_Romeo_Alfetta_20i_CEM__1983"],
+            ["Alfa_Romeo_Alfetta_GTV_2000_Turbodelta_1979", "Alfa_Romeo_Alfetta_GTV_2000_Turbodelta__1979"],
+            ["Alfa_Romeo_Giulietta_2.0_Turbo_Autodelta_1983", "Alfa_Romeo_Giulietta_20_Turbo_Autodelta__1983"],
+            ["Audi_200_quattro_(C3)_1985", "Audi_200_quattro_C3_1985"],
+            ["Audi_80_1.8_S_(B3)_1986", "Audi_80_18_S_B3_1986"],
+            ["Audi_80_2.8_quattro_(B4)_1993", "Audi_80_28_quattro_B4_1993"],
+            ["Audi_90_quattro_2.3_20V_(B2)_1989", "Audi_90_quattro_23_20V_B2_1989"],
+            ["Audi_A6_Avant_2.5_TDI_(C4)_1996", "Audi_A6_Avant_25_TDI_C4_1996"],
+            ["Buick_Reatta_Convertible_1990", "Buick_Reatta_1988"],
+            ["Buick_Riviera_T-Type_1983", "Buick_Riviera_TType_1983"],
+            ["Buick_Verano_GS_2016", "Buick_VeranoGS_2016"],
+            ["Buick_XP-300_1951", "Buick_XP300_1951"],
+            ["Chevrolet_Camaro_Z/28_1977", "Chevrolet_Camaro_Z28_1977"],
+            ["Chevrolet_Lacetti_2005", "Chevrolet_Lacetti_2004"],
+            ["Chrysler_Centura_(KB)_1975", "Chrysler_Centura_KB_1975"],
+            ["Chrysler_D’Elegance_1952", "Chrysler_D_Elegance_1952"],
+            ["Chrysler_Valiant_Charger_R/T_Six_Pack_(VH)_1971", "Chrysler_Valiant_Charger_RT_Six_Pack_VH_1971"],
+            ["Chrysler_by_Chrysler_360_(CH)_1971", "Chrysler_by_Chrysler_360_CH_1971"],
+            ["Citroen_C-Buggy_2006", "Citroen_CBuggy_2006"],
+            ["Citroen_C1_VTi_68_2016", "Citroen_C1_VTi_68_2015"],
+            ["Citroen_C3-XR_2019", "Citroen_C3XR_2019"],
+            ["Citroen_C5_Tourer_2.2_HDi_2005", "Citroen_C5_Tourer_22_HDi_2005"],
+            ["Citroen_DS4_2.0_HDi_2011", "Citroen_DS4_20_HDi_2011"],
+            ["Citroen_DS_5_2012", "DS_5_2012"],
+            ["Citroen_SpaceTourer_4x4_E_2017", "Citroen_SpaceTourer_3x3_E_2017"],
+            ["Citroen_XM_V6_24V_1990", "Citroen_XM_V6_24V_1989"],
+            ["Citroen_Xsara_1.8i_16V_1999", "Citroen_Xsara_18i_16V_1999"],
+            ["Citroen_e-C4_X_2021", "Citroen_eC4_X_2021"],
+            ["DS_3_Cabrio_2016", "DS_3_Convertible_2016"],
+            ["DS_6_2015", "DS_DS_6_2015"],
+            ["Dodge_Dakota_R/T_1998", "Dodge_Dakota_RT_1998"],
+            ["Fiat_500X_2.4_2015", "Fiat_500X_24_2015"],
+            ["Fiat_500_Barbie_2009", "Fiat_500_12_2008_$C"],
+            ["Fiat_Argo_1.0_2017", "Fiat_Argo_10_2017"],
+            ["Fiat_Argo_1.3_2017", "Fiat_Argo_13_2017"],
+            ["Fiat_Argo_Trekking_1.3_2019", "Fiat_Argo_Trekking_13_2019"],
+            ["Fiat_Cronos_1.8_2018", "Fiat_Cronos_18_2018"],
+            ["Fiat_E-Doblo_2022", "Fiat_EDoblo_2022"],
+            ["Fiat_Freemont_3.6_24v_AWD_2015", "Fiat_Freemont_36_24v_AWD_2015"],
+            ["Fiat_Freemont_Black_Code_2.0_2014", "Fiat_Freemont_Black_Code_20_2014"],
+            ["Fiat_Grand_Siena_1.6_2012", "Fiat_Grand_Siena_16_2012"],
+            ["Fiat_Idea_1.4_2004", "Fiat_Idea_14_2004"],
+            ["Fiat_Multipla_1.9_JTD_2006", "Fiat_Multipla_19_JTD_2006"],
+            ["Fiat_Palio_D_ELX_1.9_2004", "Fiat_Palio_D_ELX_19_2004"],
+            ["Fiat_Pulse_1.3_2022", "Fiat_Pulse_13_2022"],
+            ["Fiat_Tipo_2.0_Sedicivalvole_1991", "Fiat_Tipo_2.0_Sedicivalvole_1988"],
+            ["Fiat_Tipo_2.0_i.e.16V_1991", "Fiat_Tipo_20_ie16V_1991"],
+            ["Fiat_Titano_2.2_2024", "Fiat_Titano_22_2024"],
+            ["Fiat_Toro_1.3_Turbo_Flex_2026", "Fiat_Toro_13_Turbo_Flex_2026"],
+            ["Fiat_Toro_2.2_Diesel_2026", "Fiat_Toro_22_Diesel_2026"],
+            ["Fiat_Uno_Turbo_i.e._1991", "Fiat_Uno_Turbo_ie_1991"],
+            ["Ford_Airstream_2007", "Ford_Airstream_Concept_2007"],
+            ["Ford_Corcel_GT_(1.3)_1969", "Ford_Corcel_GT_13_1969"],
+            ["Ford_E-Transit_Courier_100kW_2024", "Ford_ETransit_Courier_100kW_2024"],
+            ["Ford_Edge_L_2.0_EcoBoost_2023", "Ford_Edge_L_20_EcoBoost_2023"],
+            ["Ford_FPV_F6_R-spec_Typhoon_2007", "Ford_FPV_F6_Rspec_Typhoon_2007"],
+            ["Ford_Fiesta_1.0_2022", "Ford_Fiesta_10_2022"],
+            ["Ford_Focus_Active_1.5_EcoBlue_2020", "Ford_Focus_Active_15_EcoBlue_2020"],
+            ["Ford_Fusion_2.0_EcoBoost_2017", "Ford_Fusion_20_EcoBoost_2017"],
+            ["Ford_LTD_1983", "Ford_LTD_1986"],
+            ["Ford_Mondeo_Estate_2004", "Ford_Mondeo_2004"],
+            ["Ford_Taurus_2.0_EcoBoost_2016", "Ford_Taurus_20_EcoBoost_2016"],
+            ["Ford_Transit_Custom_Trail_2.0_EcoBlue_2021", "Ford_Transit_Custom_Trail_20_EcoBlue_2021"],
+            ["Geo_Tracker_4-Door_1996", "Geo_Tracker_4Door_1996"],
+            ["Holden_Commodore_SS_Group_A_(VL)_1986", "Holden_Commodore_SS_Group_A_VL_1986"],
+            ["Holden_HDT_Commodore_SS_Group_A_(VK)_1985", "Holden_HDT_Commodore_SS_Group_A_VK_1985"],
+            ["Holden_HSV_Clubsport_(VS)_1995", "Holden_HSV_Clubsport_VS_1995"],
+            ["Holden_HSV_Clubsport_R8_(VF)_2015", "Holden_HSV_Clubsport_R8_VF_2015"],
+            ["Holden_Monaro_CV8_(V2)_2001", "Holden_Monaro_CV8_V2_2001"],
+            ["Holden_Monaro_GTS_350_(HT)_1969", "Holden_Monaro_GTS_350_HT_1969"],
+            ["Holden_Torana_SS_A9X_Hatchback_(LX)_1977", "Holden_Torana_SS_A9X_Hatchback_LX_1977"],
+            ["Honda_Accord_Aerodeck_2.0_1985", "Honda_Accord_Aerodeck_20__1985"],
+            ["Honda_CR-V_e:HEV_2.0_2023", "Honda_CRV_eHEV_20_2023"],
+            ["Honda_CR-X_del_Sol_Si_1993", "Honda_CRX_del_Sol_Si_1993"],
+            ["Honda_Civic_1.8_i-VTEC_2015", "Honda_Civic_18_iVTEC_2015"],
+            ["Honda_Jazz_Crosstar_e:HEV_2020", "Honda_Jazz_Crosstar_eHEV_2020"],
+            ["Honda_Jazz_e:HEV_2022", "Honda_Jazz_eHEV_2022"],
+            ["Hyundai_Kona_1.0T_2024", "Hyundai_Kona_10T_2024"],
+            ["Hyundai_Tucson_N_Line_1.6T_MHEV_2021", "Hyundai_Tucson_N_Line_16T_MHEV_2021"],
+            ["Hyundai_i10_1.0_T-GDI_N_Line_2020", "Hyundai_i10_10_TGDI_N_Line_2020"],
+            ["Infiniti_G20t_(P11)_1999", "Infiniti_G20t_P11_1999"],
+            ["Lancia_Diàlogos_1998", "Lancia_Dialogos_1998"],
+            ["Lancia_Thesis_3.2_V6_24v_2002", "Lancia_Thesis_32_V6_24v_2002"],
+            ["Land_Rover_Velar_2018", "Land_Rover_Range_Rover_Velar_2018"],
+            ["Lincoln_Zephyr_2004", "Lincoln_Zephyr_Concept_2004"],
+            ["Maserati_2.24V_1988", "Maserati_224V_1988"],
+            ["Maserati_Touring_Sciàdipersia_2018", "Maserati_Touring_Sciadipersia_2018"],
+            ["Mazda_6_2.0_2008", "Mazda_6_20_2008"],
+            ["Mazda_CX-5_Urban_2012", "Mazda_CX5_Urban_2012"],
+            ["Mazda_Cosmo_Turbo_(HB)_1986", "Mazda_Cosmo_Turbo_HB_1986"],
+            ["Mazda_Demio_A-Spec_2003", "Mazda_Demio_ASpec_2003"],
+            ["Mazda_HR-X2_1993", "Mazda_HRX2_1993"],
+            ["Mazda_MX-5_RF_1.5_2022", "Mazda_MX5_RF_15_2022"],
+            ["Mazda_RX-3_GSII_1973", "Mazda_RX3_GSII_1973"],
+            ["Mitsubishi_Magna_VR-X_(TL)_2003", "Mitsubishi_Magna_VRX_TL_2003"],
+            ["Mitsubishi_Shogun_SG4_2011", "Mitsubishi_Montero_SG4_2011"],
+            ["Morgan_4/4_80th_Anniversary_Edition_2016", "Morgan_44_80th_Anniversary_Edition_2016"],
+            ["Nissan_200SX_SE-R_(B14)_1996", "Nissan_200SX_SER_B14_1996"],
+            ["Nissan_Fairlady_Z432_1969", "Nissan_Fairlady_Z432R_1969"],
+            ["Nissan_Laurel_(C33)_1988", "Nissan_Laurel_C33_1988"],
+            ["Nissan_Laurel_Club_S_Turbo_(C34)_1994", "Nissan_Laurel_Club_S_Turbo_C34_1994"],
+            ["Nissan_Laurel_Club_S_Turbo_(C35)_1999", "Nissan_Laurel_Club_S_Turbo_C35_1999"],
+            ["Nissan_March_(K12)_2005", "Nissan_March_K12_2005"],
+            ["Nissan_Sentra_SR_(B17)_2013", "Nissan_Sentra_SR_B17_2013"],
+            ["Nissan_Silvia_Grand_Prix_(S12)_1984", "Nissan_Silvia_Grand_Prix_S12_1984"],
+            ["Nissan_Skyline_2000GT-R_(KPGC110)_1973", "Nissan_Skyline_2000GTR_KPGC110_1973"],
+            ["Nissan_Skyline_4-door_Hardtop_GTS_Twin-cam_24V_Turbo_(R31)_1987", "Nissan_Skyline_4door_Hardtop_GTS_Twincam_24V_Turbo_R31_1987"],
+            ["Nissan_Skyline_Coupe_GTS25t_Type_M_(R33)_1993", "Nissan_Skyline_Coupe_GTS25t_Type_M_R33_1993"],
+            ["Oldsmobile_Aurora_4.0_2001", "Oldsmobile_Aurora_40_2001"],
+            ["Peugeot_205_Rallye_1989", "Peugeot_205_Rallye_1988"],
+            ["Peugeot_306_Estate_2.0_HDi_2000", "Peugeot_306_Estate_20_HDi_2000"],
+            ["Peugeot_309_GTi_1987", "Peugeot_309_GTi_1986"],
+            ["Peugeot_405_Mi16_1988", "Peugeot_405_Mi16_1987"],
+            ["Peugeot_407_2.0_HDi_2005", "Peugeot_407_20_HDi_2005"],
+            ["Peugeot_504_Cabriolet_Phase_II_V6_1976", "Peugeot_504_Cabriole_tPhase_II_V6_1976"],
+            ["Peugeot_508_SW_1.6_225_Hybrid_2023", "Peugeot_508_SW_16_225_Hybrid_2023"],
+            ["Peugeot_e-2008_GT_2021", "Peugeot_e2008_GT_2021"],
+            ["Renault_3.5l_V6_Espace_2002", "Renault_3.5l_V6_Espace_MK4_2002"],
+            ["Renault_Clio_1.8_16v_1991", "Renault_Clio_18_16v_1991"],
+            ["Renault_Clio_Baccara_1.8_Auto_1991", "Renault_Clio_Baccara_18_Auto_1991"],
+            ["Renault_Clio_E-Tech_Hybrid_140_2021", "Renault_Clio_ETech_Hybrid_140_2021"],
+            ["Renault_Espace_3.0_V6_1997", "Renault_Espace_30_V6__1997"],
+            ["Renault_Kangoo_E-Tech_Van_2023", "Renault_Kangoo_ETech_Van_2023"],
+            ["Renault_Kangoo_Trekka_1.9DCi_2002", "Renault_Kangoo_Trekka_19DCi_2002"],
+            ["Renault_Kwid_0.8_SCe_2016", "Renault_Kwid_08_SCe_2016"],
+            ["Renault_Mégane_Sport_Tourer_1.6_E-Tech_Hybrid_2023", "Renault_Megane_Sport_Tourer_16_ETech_Hybrid_2023"],
+            ["Renault_Mégane_TCe_140_2021", "Renault_Megane_TCe_140_2021"],
+            ["Renault_Triber_1.0_2020", "Renault_Triber_10__2020"],
+            ["Renault_Zoe_Z.E_2009", "Renault_Zoe_ZE__2009"],
+            ["Skoda_Citigo_1.0_MPI_SE_L_2013", "Skoda_Citigo_10_MPI_SE_L_2013"],
+            ["Skoda_Fabia_Hatchback_1.0_TSI_2018", "Skoda_Fabia_Hatchback_10_TSI_2018"],
+            ["Skoda_Fabia_Monte_Carlo_1.4_TDI_2015", "Skoda_Fabia_Monte_Carlo_14_TDI_2015"],
+            ["Skoda_Kamiq_1.5_TSI_2019", "Skoda_Kamiq_15_TSI_2019"],
+            ["Skoda_Octavia_Estate_1.8_T_1998", "Skoda_Octavia_Estate_18_T_1998"],
+            ["Skoda_Rapid_Saloon_1.2_TSI_2015", "Skoda_Rapid_Saloon_12_TSI_2015"],
+            ["Skoda_Superb_Saloon_2.8_V6_2002", "Skoda_Superb_Saloon_28_V6_2002"],
+            ["Suzuki_Kizashi_Apex_Turbo_Concept_2011", "Suzuki_Kizashi_Apex_Turbo_Concept__2011"],
+            ["Suzuki_Swift_1.2_DUALJET_SHVS_ALLGRIP_2017", "Suzuki_Swift_12_DUALJET_SHVS_ALLGRIP_2017"],
+            ["Suzuki_Swift_1.5_SZ4_2010", "Suzuki_Swift_15_SZ4_2010"],
+            ["TVR_Tasmin_280i_2+2_Coupe_1981", "TVR_Tasmin_280i_22_Coupe_1981"],
+            ["Vauxhall_Agila_1.2i_2001", "Vauxhall_Agila_12i__2001"],
+            ["Vauxhall_Ascona_400_1979", "Vauxhall_Opel_Ascona_400_1979"],
+            ["Vauxhall_Corsa_1.8_SRi_2005", "Vauxhall_Corsa_18_SRi_2005"],
+            ["Vauxhall_GT_2016", "Vauxhall_Opel_GT_Concept_2016"],
+            ["Vauxhall_Insignia_Country_Tourer_2013", "Vauxhall_Opel_Insignia_Country_Tourer_2013"],
+            ["Vauxhall_Kadett_GT/E_1975", "Vauxhall_Opel_Kadett_GTE_1975"],
+            ["Vauxhall_Vectra_GSi_1988", "Vauxhall_Opel_Vectra_GSi_1988"],
+            ["Volkswagen_Atlas_3.6_VR6_FSI_2018", "Volkswagen_Atlas_36_VR6_FSI_2018"],
+            ["Volkswagen_Atlas_Cross_Sport_2.0_TSI_2021", "Volkswagen_Atlas_Cross_Sport_20_TSI_2021"],
+            ["Volkswagen_Beetle_2.5_2012", "Volkswagen_Beetle_25_2012"],
+            ["Volkswagen_Beetle_Dune_2.0_TDI_2016", "Volkswagen_Beetle_Dune_20_TDI_2016"],
+            ["Volkswagen_Beetle_Dune_Cabriolet_1.2_TSI_2016", "Volkswagen_Beetle_Dune_Cabriolet_12_TSI_2016"],
+            ["Volkswagen_California_2.0_TDI_4MOTION_2020", "Volkswagen_California_20_TDI_4MOTION_2020"],
+            ["Volkswagen_California_2.0_TSI_2024", "Volkswagen_California_20_TSI_2024"],
+            ["Volkswagen_Cross_Polo_1.2_TSI_2010", "Volkswagen_Cross_Polo_12_TSI_2010"],
+            ["Volkswagen_GT_up!_Concept_2011", "Volkswagen_GT_up_Concept__2011"],
+            ["Volkswagen_Golf_2.0_TDI_2008", "Volkswagen_Golf_20_TDI_2008"],
+            ["Volkswagen_Golf_Cabriolet_1.4_TSI_2011", "Volkswagen_Golf_Cabriolet_14_TSI_2011"],
+            ["Volkswagen_Golf_Estate_1.4_TSI_2015", "Volkswagen_Golf_Estate_14_TSI_2015"],
+            ["Volkswagen_Golf_Estate_2.0_TDI_2009", "Volkswagen_Golf_Estate_20_TDI_2009"],
+            ["Volkswagen_ID.7_GTX_2023", "Volkswagen_ID7_GTX_2023"],
+            ["Volkswagen_Lupo_1.4_16v_FSI_2000", "Volkswagen_Lupo_14_16v_FSI_2000"],
+            ["Volkswagen_New_Beetle_1.8T_1999", "Volkswagen_New_Beetle_18T_1999"],
+            ["Volkswagen_New_Beetle_2.5_2006", "Volkswagen_New_Beetle_25_2006"],
+            ["Volkswagen_Passat_1.5_TSI_eHybrid_2024", "Volkswagen_Passat_15_TSI_eHybrid_2024"],
+            ["Volkswagen_Passat_Alltrack_2.0_TDI_2015", "Volkswagen_Passat_Alltrack_20_TDI_2015"],
+            ["Volkswagen_Polo_1.9_TDI_1994", "Volkswagen_Polo_19_TDI_1994"],
+            ["Volkswagen_Scirocco_1.4_TSI_2008", "Volkswagen_Scirocco_14_TSI_2008"],
+            ["Volkswagen_Taigo_1.0_TSI_2022", "Volkswagen_Taigo_10_TSI_2022"],
+            ["Volkswagen_Touareg_3.6_FSI_2006", "Volkswagen_Touareg_36_FSI_2006"],
+            ["Volkswagen_Transporter_2.0_TSI_2017", "Volkswagen_Transporter_20_TSI_2017"],
+            ["Volkswagen_e-up!_2016", "Volkswagen_eup_2016"],
+            ["Volvo_960_2.5_Estate_1995", "Volvo_960_25_Estate_1995"],
+        ]);
 
-            async function fetchPages(buildQuery) {
-                let offset = 0;
-                while (true) {
-                    const { data, error } = await buildQuery()
-                        .order('created_at', { ascending: true })
-                        .order('slot_number', { ascending: true })
-                        .order('id', { ascending: true })
-                        .range(offset, offset + pageSize - 1);
-                    if (error) throw new Error(error.message);
-                    if (!data || data.length === 0) break;
-                    history.push(...data);
-                    if (data.length < pageSize) break;
-                    offset += pageSize;
+        function buildCardIndex(cars, aliases = []) {
+            const index = new Map();
+            const targets = new Map();
+            const eligible = [];
+            function register(key, car) {
+                if (key == null || key === '') return;
+                key = String(key);
+                // A conflicting identifier must never resolve by array order.
+                if (index.has(key) && index.get(key) !== car) index.set(key, null);
+                else index.set(key, car);
+            }
+            for (const car of cars) {
+                if (!car.id || targets.has(car.id)) throw Error('Invalid car catalogue ID');
+                targets.set(car.id, car);
+                for (const key of [car.id, car.rid, car.guid]) register(key, car);
+                if (car.is_active === true && car.is_prize === false) eligible.push(car);
+            }
+            for (const [historical, target] of reviewedCardAliases) {
+                if (targets.has(target)) register(historical, targets.get(target));
+            }
+            for (const row of aliases) register(row.historical_id, targets.get(row.car_id) || null);
+            return {index, targets, eligible};
+        }
+
+        function countCards(pulls, catalogue) {
+            const counts = new Map();
+            let unmatched = 0, prize = 0, inactive = 0;
+            for (const pull of pulls) {
+                if (pull.is_legacy) continue;
+                const car = catalogue.index.get(String(pull.car_id ?? ''));
+                if (!car) { unmatched++; continue; }
+                if (car.is_prize === true) { prize++; continue; }
+                if (car.is_prize !== false) { unmatched++; continue; }
+                if (car.is_active !== true) { inactive++; continue; }
+                counts.set(car.id, (counts.get(car.id) || 0) + 1);
+            }
+            return {counts, unmatched, prize, inactive, catalogue};
+        }
+
+        function rankedCards(result, rarity = 'ALL') {
+            const rows = [];
+            for (const [id, count] of result.counts) {
+                const car = result.catalogue.targets.get(id);
+                if (rarity === 'ALL' || car.rarity.toLowerCase() === rarity.toLowerCase()) {
+                    rows.push({...car, count});
                 }
             }
-
-            for (let i = 0; i < ids.length; i += 100) {
-                const batch = ids.slice(i, i + 100);
-                await fetchPages(() => db.from('pulls')
-                    .select('id, car_id, car_name, created_at, date, slot_number, pack_group_id')
-                    .in('car_id', batch)
-                    .or('is_legacy.is.null,is_legacy.eq.false'));
-            }
-            for (let i = 0; i < names.length; i += 50) {
-                const batch = names.slice(i, i + 50);
-                await fetchPages(() => db.from('pulls')
-                    .select('id, car_id, car_name, created_at, date, slot_number, pack_group_id')
-                    .is('car_id', null)
-                    .in('car_name', batch)
-                    .or('is_legacy.is.null,is_legacy.eq.false'));
-            }
-            return history;
-        }
-
-        function normaliseCarName(name) {
-            return String(name || '').replace(/\s*\([^)]*\)/g, '').trim().toLowerCase();
-        }
-
-        function getPullCarKey(record) {
-            if (record && record.car_id !== null && record.car_id !== undefined && record.car_id !== '') return `id:${String(record.car_id)}`;
-            return `name:${normaliseCarName(record && record.car_name)}`;
-        }
-
-        function getCarRecordKey(car) {
-            if (car && car.id !== null && car.id !== undefined && car.id !== '') return `id:${String(car.id)}`;
-            return `name:${normaliseCarName(car && car.name)}`;
-        }
-
-        function getDuplicateCounts(historyRows) {
-            const counts = {};
-            (historyRows || []).forEach(row => {
-                const key = getPullCarKey(row);
-                if (key && key !== 'name:') counts[key] = (counts[key] || 0) + 1;
-            });
-            return counts;
-        }
-
-        function getPriorCountByPullId(historyRows) {
-            const sorted = [...(historyRows || [])].sort((a, b) => {
-                const aTime = String(a.created_at || a.date || '');
-                const bTime = String(b.created_at || b.date || '');
-                if (aTime !== bTime) return aTime.localeCompare(bTime);
-                if (String(a.pack_group_id || '') === String(b.pack_group_id || '')) return (a.slot_number || 0) - (b.slot_number || 0);
-                return String(a.id || '').localeCompare(String(b.id || ''));
-            });
-            const seenById = {};
-            const seenByName = {};
-            const seenWithoutIdByName = {};
-            const priorById = new Map();
-            sorted.forEach(row => {
-                const nameKey = `name:${normaliseCarName(row.car_name)}`;
-                const hasId = row.car_id !== null && row.car_id !== undefined && row.car_id !== '';
-                let prior = 0;
-                if (hasId) {
-                    const idKey = `id:${String(row.car_id)}`;
-                    prior = (seenById[idKey] || 0) + (seenWithoutIdByName[nameKey] || 0);
-                    seenById[idKey] = (seenById[idKey] || 0) + 1;
-                    seenByName[nameKey] = (seenByName[nameKey] || 0) + 1;
-                } else if (nameKey !== 'name:') {
-                    prior = seenByName[nameKey] || 0;
-                    seenWithoutIdByName[nameKey] = (seenWithoutIdByName[nameKey] || 0) + 1;
-                    seenByName[nameKey] = (seenByName[nameKey] || 0) + 1;
-                }
-                if (row.id !== null && row.id !== undefined) priorById.set(String(row.id), prior);
-            });
-            return priorById;
+            return rows.sort((a,b) => b.count - a.count || b.rq - a.rq ||
+                a.name.localeCompare(b.name,'en-GB') || a.model_year - b.model_year ||
+                (a.id < b.id ? -1 : a.id > b.id ? 1 : 0)).slice(0,10);
         }
 
         function getDuplicateBadge(priorCount) {
@@ -589,7 +738,7 @@ async function fetchActivePullHistoryForCars(carRecords) {
             else if (!document.getElementById('tab-content-calendar').classList.contains('hidden')) await loadCalendarData();
             else if (!document.getElementById('tab-content-filtered').classList.contains('hidden')) {
                 if (refreshFilterSetup) await loadFilteredStatsSetup();
-                else { await fetchAllDatabasePulls(); await loadFilteredStats(); }
+                else await loadFilteredStats();
             }
         }
 
@@ -664,12 +813,9 @@ async function fetchActivePullHistoryForCars(carRecords) {
 
             let duplicateCounts;
             try {
-                const allHistory = await duplicateSearchCache.get();
-                const ids = new Set(data.map(car=>String(car.id)));
-                const names = new Set(data.map(car=>car.name.trim()));
-                const history = allHistory.filter(row=>row.car_id!=null ? ids.has(String(row.car_id)) : names.has(row.car_name));
+                const [history, catalogue] = await Promise.all([duplicateSearchCache.get(), catalogueCache.get()]);
                 if (requestId !== slotSearchRequestIds[slotIndex] || input.value.trim() !== query) return;
-                duplicateCounts = getDuplicateCounts(history);
+                duplicateCounts = countCards(history, catalogue).counts;
             } catch (duplicateError) {
                 console.error('Could not check existing pulls for car search:', duplicateError);
                 if (requestId !== slotSearchRequestIds[slotIndex] || input.value.trim() !== query) return;
@@ -680,20 +826,20 @@ async function fetchActivePullHistoryForCars(carRecords) {
             for (let i = 0; i < slotIndex; i++) {
                 const selectedCar = activeSlotsData[i];
                 if (!selectedCar) continue;
-                const key = getCarRecordKey(selectedCar);
-                if(duplicateCounts) duplicateCounts[key] = (duplicateCounts[key] || 0) + 1;
+                const key = selectedCar.id;
+                if (duplicateCounts) duplicateCounts.set(key, (duplicateCounts.get(key) || 0) + 1);
             }
 
             suggestions.innerHTML = duplicateCounts===null ? '<div class="p-2 text-xs text-amber-400">Previous pull counts unavailable. Cars can still be selected.</div>' : '';
             data.forEach(car => {
                 const classes = getRarityClass(car.rarity);
-                const priorCount = duplicateCounts===null ? null : (duplicateCounts[getCarRecordKey(car)] || 0) + (car.id !== null && car.id !== undefined ? (duplicateCounts[`name:${normaliseCarName(car.name)}`] || 0) : 0);
+                const priorCount = duplicateCounts === null ? null : (duplicateCounts.get(car.id) || 0);
                 const row = document.createElement('button');
                 row.type = 'button';
                 row.className = 'car-suggestion-row car-suggestion-grid w-full p-2 text-left cursor-pointer text-xs border-b border-slate-800 last:border-0';
                 row.setAttribute('role', 'option');
                 row.innerHTML = `
-                    <span class="min-w-0 text-slate-100 font-medium truncate">${escapeHtmlText(car.name)}</span>
+                    <span class="min-w-0 text-slate-100 font-medium truncate">${escapeHtmlText(car.name)}${car.model_year ? ' · ' + escapeHtmlText(String(car.model_year)) : ''}</span>
                     <span class="suggestion-duplicate">${getDuplicateBadge(priorCount)}</span><span class="suggestion-rq font-mono ${classes.text}">RQ ${car.rq}</span><span class="suggestion-rarity font-mono ${classes.text}">${escapeHtmlText(car.rarity)}</span>
                 `;
                 row._car = car;
@@ -793,70 +939,17 @@ async function fetchActivePullHistoryForCars(carRecords) {
             return dateString;
         }
 
-        async function fetchAllDatabaseCars() {
-            if (regressionMode || productionUploader) return regressionCars();
-            let allCars = [];
-            let pageSize = 1000;
-            let page = 0;
-            let fetchMore = true;
-
-            while (fetchMore) {
-                const start = page * pageSize;
-                const end = start + pageSize - 1;
-                const { data, error } = await db.from('cars').select('id, name, model_year, rq, rarity').range(start, end);
-
-                if (error) {
-                    console.warn('Error fetching cars table:', error.message);
-                    break;
-                }
-
-                if (!data || data.length === 0) {
-                    fetchMore = false;
-                } else {
-                    allCars = allCars.concat(data);
-                    if (data.length < pageSize) {
-                        fetchMore = false;
-                    }
-                }
-                page++;
-                if (page > 100) break;
-            }
-            return allCars;
-        }
 
         async function fetchAllDatabasePulls() {
-            let allData = [];
-            let pageSize = 1000;
-            let page = 0;
-            let fetchMore = true;
-
-            while (fetchMore) {
-                const start = page * pageSize;
-                const end = start + pageSize - 1;
-                const { data, error } = await db
-                    .from('pulls')
-                    .select('*')
-                    .or('is_legacy.is.null,is_legacy.eq.false')
-                    .range(start, end);
-
-                if (error) {
-                    alert('Error loading data: ' + error.message);
-                    break;
-                }
-
-                if (!data || data.length === 0) {
-                    fetchMore = false;
-                } else {
-                    allData = allData.concat(data.map(r => ({ ...r, pack_type: canonicalPackType(r.pack_type) })));
-                    if (data.length < pageSize) {
-                        fetchMore = false;
-                    }
-                }
-                page++;
-                if (page > 100) break;
+            try {
+                const rows = await readSearchPages('pulls', '*', q => q.or('is_legacy.is.null,is_legacy.eq.false'));
+                cachedAllPulls = rows.map(r => ({...r, pack_type: canonicalPackType(r.pack_type)}));
+                return cachedAllPulls;
+            } catch (error) {
+                cachedAllPulls = [];
+                alert('Could not load the full history. Please retry. ' + error.message);
+                return null;
             }
-            cachedAllPulls = allData;
-            return allData;
         }
 
         // Compute expected counts for a set of pulls grouped by pack
@@ -870,20 +963,22 @@ async function fetchActivePullHistoryForCars(carRecords) {
         }
 
         function renderAnalyticsTopCards() {
-            const topCardsTbody = document.getElementById('top-cards-table-body');
-            const raritySelect = document.getElementById('analytics-top-cards-rarity');
-            const selectedRarity = raritySelect ? raritySelect.value : 'ALL';
+            const rarity = document.getElementById('analytics-top-cards-rarity')?.value || 'ALL';
+            renderCardRanking('top-cards', cachedAnalyticsCarCounts, rarity);
+        }
 
-            const filteredCars = selectedRarity === 'ALL'
-                ? cachedAnalyticsCarCounts
-                : cachedAnalyticsCarCounts.filter(c => (c.rarity || '').toLowerCase() === selectedRarity.toLowerCase());
-
-            const sortedTopCars = [...filteredCars]
-                .sort((a, b) => (b.count - a.count) || ((b.currentRq || 0) - (a.currentRq || 0)))
-                .slice(0, 10);
-
-            if (sortedTopCars.length === 0) {
-                const msg = selectedRarity === 'ALL' ? 'No data' : `No ${selectedRarity} cards packed yet`;
+        function renderCardRanking(prefix, result, rarity = 'ALL') {
+            const topCardsTbody = document.getElementById(prefix + '-table-body');
+            const note = document.getElementById(prefix + '-note');
+            const parts = ['Each model year is counted separately. RQ and rarity are current.'];
+            if (result?.prize) parts.push('Prize variants excluded (' + result.prize + ').');
+            if (result?.inactive) parts.push('Inactive cars excluded (' + result.inactive + ').');
+            if (result?.unmatched) parts.push('Unmatched pulls excluded (' + result.unmatched + ').');
+            note.textContent = result ? parts.join(' ') : '';
+            const sortedTopCars = result ? rankedCards(result, rarity) : [];
+            if (!sortedTopCars.length) {
+                const msg = !result ? 'Car catalogue unavailable. Please retry.' :
+                    rarity === 'ALL' ? 'No matching packable cards' : 'No matching ' + rarity + ' cards';
                 topCardsTbody.innerHTML = `<tr><td colspan="5" class="p-4 text-center text-slate-500">${escapeHtmlText(msg)}</td></tr>`;
                 return;
             }
@@ -895,8 +990,11 @@ async function fetchActivePullHistoryForCars(carRecords) {
                 return `
                     <tr class="hover:bg-slate-800/50 transition">
                         <td class="py-2 px-2.5 text-center font-mono font-bold text-slate-300">${rankDisplay}</td>
-                        <td class="py-2 px-2.5 font-medium text-slate-100 truncate max-w-[160px]" title="${escapeHtmlText(car.name)}">${escapeHtmlText(car.name)}</td>
-                        <td class="py-2 px-2.5 text-right font-mono ${cfg.text}">${car.currentRq}</td>
+                        <td class="py-2 px-2.5 font-medium text-slate-100">
+                            <span class="block text-[10px] text-slate-400">${escapeHtmlText(String(car.model_year ?? ''))}</span>
+                            <span class="block max-w-[190px] whitespace-normal break-words" title="${escapeHtmlText(car.name)}">${escapeHtmlText(car.name)}</span>
+                        </td>
+                        <td class="py-2 px-2.5 text-right font-mono ${cfg.text}">${escapeHtmlText(String(car.rq))}</td>
                         <td class="py-2 px-2.5"><span class="px-1.5 py-0.5 rounded text-[9px] font-semibold ${cfg.badge}">${escapeHtmlText(car.rarity)}</span></td>
                         <td class="py-2 px-2.5 text-right font-mono font-bold text-emerald-400">${car.count}</td>
                     </tr>
@@ -1088,15 +1186,23 @@ function setLuckTimelineMode(mode) {
             }).join('');
         }
 
-                async function loadAnalyticsData() {
+        async function loadAnalyticsData() {
             const tbody = document.getElementById('analytics-table-body');
             tbody.innerHTML = '<tr><td colspan="6" class="p-4 text-center text-slate-500">Fetching active records from database...</td></tr>';
 
             const allData = await fetchAllDatabasePulls();
+            if (!allData) {
+                cachedAnalyticsCarCounts = null;
+                tbody.innerHTML = '<tr><td colspan="6">History unavailable. Please retry.</td></tr>';
+                document.getElementById('top-cards-table-body').innerHTML = '<tr><td colspan="5">History unavailable. Please retry.</td></tr>';
+                document.getElementById('top-cards-note').textContent = '';
+                return;
+            }
             renderAnalyticsLuckPeriod(allData);
 
             if (allData.length === 0) {
-                cachedAnalyticsCarCounts = [];
+                cachedAnalyticsCarCounts = {counts:new Map()};
+                document.getElementById('top-cards-note').textContent = '';
                 tbody.innerHTML = '<tr><td colspan="6" class="p-4 text-center text-slate-500">No data available for analytics yet</td></tr>';
                 document.getElementById('stat-total-cards').textContent = '0';
                 document.getElementById('stat-packs-opened').textContent = '0';
@@ -1171,45 +1277,12 @@ function setLuckTimelineMode(mode) {
             document.getElementById('stat-packs-subtitle').textContent = earliestDate ? `since ${formatDisplayDate(earliestDate)}` : 'Packs opened';
             document.getElementById('stat-this-week').textContent = packsThisWeek;
 
-            // Top 10 Most Packed Cards
-            const allCars = await fetchAllDatabaseCars();
-            const carsById = {};
-            const carsByName = {};
-            allCars.forEach(c => {
-                if (c.id) carsById[String(c.id).trim()] = c;
-                const cleanName = (c.name || '').replace(/\s*\([^)]*\)/g, '').trim().toLowerCase();
-                if (cleanName && !carsByName[cleanName]) {
-                    carsByName[cleanName] = c;
-                }
-            });
-
-            const carCountsMap = {};
-            allData.forEach(p => {
-                const rawName = (p.car_name || 'Unknown').trim();
-                const normalizedName = rawName.replace(/\s*\([^)]*\)/g, '').trim().toLowerCase();
-                const displayName = rawName.replace(/\s*\([^)]*\)/g, '').trim();
-                const matchedCar = (p.car_id && carsById[String(p.car_id).trim()]) || carsByName[normalizedName] || null;
-
-                const groupKey = matchedCar ? String(matchedCar.id) : normalizedName;
-                const liveName = matchedCar ? matchedCar.name : displayName;
-                const liveRq = matchedCar && matchedCar.rq !== null && matchedCar.rq !== undefined ? matchedCar.rq : (p.car_rq || 0);
-                const liveRarity = matchedCar && matchedCar.rarity ? matchedCar.rarity : (p.car_rarity || 'Common');
-
-                if (!carCountsMap[groupKey]) {
-                    carCountsMap[groupKey] = {
-                        name: liveName,
-                        count: 0,
-                        currentRq: liveRq,
-                        rarity: liveRarity
-                    };
-                }
-                carCountsMap[groupKey].count++;
-                carCountsMap[groupKey].name = liveName;
-                carCountsMap[groupKey].currentRq = liveRq;
-                carCountsMap[groupKey].rarity = liveRarity;
-            });
-
-            cachedAnalyticsCarCounts = Object.values(carCountsMap);
+            try {
+                cachedAnalyticsCarCounts = countCards(allData, await catalogueCache.get());
+            } catch (error) {
+                console.error('Card ranking unavailable', error);
+                cachedAnalyticsCarCounts = null;
+            }
             renderAnalyticsTopCards();
 
             // Render charts
@@ -1505,7 +1578,7 @@ function setLuckTimelineMode(mode) {
 
         async function loadCalendarData() {
             if (cachedAllPulls.length === 0) {
-                await fetchAllDatabasePulls();
+                if (!await fetchAllDatabasePulls()) return;
             }
             renderCalendarHeatmap();
         }
@@ -1898,8 +1971,15 @@ function setLuckTimelineMode(mode) {
             loadFilteredStats();
         }
 
+        function showSearchHistoryError() {
+            document.getElementById('filtered-top-cards-table-body').innerHTML = '<tr><td colspan="5">History unavailable. Please retry.</td></tr>';
+            document.getElementById('filtered-top-cards-note').textContent = '';
+            document.getElementById('filtered-results-container').textContent = 'History unavailable. Please retry.';
+        }
+
         async function loadFilteredStatsSetup() {
             const allData = cachedAllPulls.length > 0 ? cachedAllPulls : await fetchAllDatabasePulls();
+            if (!allData) return showSearchHistoryError();
 
             const packTypesSet = new Set();
             const obtainedSet = new Set();
@@ -1933,7 +2013,7 @@ function setLuckTimelineMode(mode) {
             });
 
             updateFilteredFlavourOptions();
-            loadFilteredStats();
+            await loadFilteredStats();
         }
 
         function setFilteredViewMode(mode) {
@@ -2086,8 +2166,18 @@ function setLuckTimelineMode(mode) {
             }
         }
 
+        let filteredRequest = 0;
         async function loadFilteredStats() {
+            const request = ++filteredRequest;
             const allData = cachedAllPulls.length > 0 ? cachedAllPulls : await fetchAllDatabasePulls();
+            if (!allData) return showSearchHistoryError();
+            let catalogue;
+            try {
+                catalogue = await catalogueCache.get();
+            } catch (error) {
+                console.error('Card ranking unavailable', error);
+            }
+            if (request !== filteredRequest) return;
 
             const selectedPackType = document.getElementById('filter-pack-type').value;
             const selectedRegular = document.getElementById('filter-regular-type').value;
@@ -2248,6 +2338,7 @@ function setLuckTimelineMode(mode) {
             if (sortedFilteredPulls.length === 0) {
                 tbody.innerHTML = '<tr><td colspan="6" class="p-4 text-center text-slate-500">No pulls found matching selected filters</td></tr>';
                 document.getElementById('filtered-top-cards-table-body').innerHTML = '<tr><td colspan="5" class="p-4 text-center text-slate-500">No data found</td></tr>';
+                document.getElementById('filtered-top-cards-note').textContent = '';
                 renderFilteredResultsList();
                 return;
             }
@@ -2289,48 +2380,8 @@ function setLuckTimelineMode(mode) {
             });
             tbody.innerHTML = html;
 
-            const carCountsMap = {};
-            sortedFilteredPulls.forEach(p => {
-                const rawName = (p.car_name || 'Unknown').trim();
-                const normalizedName = rawName.replace(/\s*\([^)]*\)/g, '').trim().toLowerCase();
-                const displayName = rawName.replace(/\s*\([^)]*\)/g, '').trim();
-
-                if (!carCountsMap[normalizedName]) {
-                    carCountsMap[normalizedName] = {
-                        name: displayName,
-                        count: 0,
-                        maxRq: p.car_rq || 0,
-                        rarity: p.car_rarity || 'Common'
-                    };
-                }
-                carCountsMap[normalizedName].count++;
-                if ((p.car_rq || 0) > carCountsMap[normalizedName].maxRq) {
-                    carCountsMap[normalizedName].maxRq = p.car_rq || 0;
-                    carCountsMap[normalizedName].rarity = p.car_rarity || 'Common';
-                }
-            });
-
-            const sortedTopFilteredCars = Object.values(carCountsMap).sort((a, b) => b.count - a.count).slice(0, 10);
-            const filteredTopCardsTbody = document.getElementById('filtered-top-cards-table-body');
-
-            if (sortedTopFilteredCars.length === 0) {
-                filteredTopCardsTbody.innerHTML = '<tr><td colspan="5" class="p-4 text-center text-slate-500">No data found</td></tr>';
-            } else {
-                filteredTopCardsTbody.innerHTML = sortedTopFilteredCars.map((car, idx) => {
-                    const cfg = getRarityClass(car.rarity);
-                    const rankMedals = ['🥇', '🥈', '🥉'];
-                    const rankDisplay = idx < 3 ? rankMedals[idx] : `#${idx + 1}`;
-                    return `
-                        <tr class="hover:bg-slate-800/50 transition">
-                            <td class="py-2 px-2.5 text-center font-mono font-bold text-slate-300">${rankDisplay}</td>
-                            <td class="py-2 px-2.5 font-medium text-slate-100 truncate max-w-[200px]" title="${escapeHtmlText(car.name)}">${escapeHtmlText(car.name)}</td>
-                            <td class="py-2 px-2.5 text-right font-mono ${cfg.text}">${car.maxRq}</td>
-                            <td class="py-2 px-2.5"><span class="px-1.5 py-0.5 rounded text-[9px] font-semibold ${cfg.badge}">${escapeHtmlText(car.rarity)}</span></td>
-                            <td class="py-2 px-2.5 text-right font-mono font-bold text-emerald-400">${car.count}</td>
-                        </tr>
-                    `;
-                }).join('');
-            }
+            const ranking = catalogue ? countCards(sortedFilteredPulls, catalogue) : null;
+            renderCardRanking('filtered-top-cards', ranking);
 
             renderFilteredResultsList();
         }
@@ -2377,7 +2428,6 @@ function setLuckTimelineMode(mode) {
                         <td class="py-2.5 px-3 whitespace-nowrap">${escapeHtmlText(pull.pack_subtype || '-')}</td>
                         <td class="py-2.5 px-3 font-medium text-slate-100 min-w-[160px]">
                             <span>${escapeHtmlText(pull.car_name || 'N/A')}</span>
-                            ${getDuplicateBadge(pull.duplicatePriorCount)}
                         </td>
                         <td class="py-2.5 px-3 font-mono text-right pr-4 ${classes.text}">${pull.car_rq || '-'}</td>
                         <td class="py-2.5 px-3">

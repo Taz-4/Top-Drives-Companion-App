@@ -107,3 +107,13 @@ test('seven-car seeded preview has five collected cars and 595 duplicates from 6
   assert.equal(r[key('02 Collection','Confirmed duplicate pulls')],595);
   assert.equal(r[key('05 Review','Unresolved rows (excluded from progress)')],0);
 });
+
+test('reviewed variant is counted once, disagreements with existing aliases are flagged',()=>{
+  const key='Ford_Fiesta_1.0_2022', target='Ford_Fiesta_10_2022';
+  const cars=[[target,'g','r','Fiesta',27,'Uncommon',1,0],['other','og','or','Fiesta',25,'Uncommon',1,0]];
+  const pulls=[[1,key,'Fiesta',27,'Uncommon',0]];
+  for(const aliases of [[],[[key,target]]]){
+    assert.equal(fixture(cars,pulls,aliases)['04 Identity|Via verified alias'],1);
+  }
+  assert.equal(fixture(cars,pulls,[[key,'other']])['04 Identity|Conflicting car ID'],1);
+});

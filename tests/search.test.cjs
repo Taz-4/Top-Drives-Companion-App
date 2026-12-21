@@ -3,13 +3,13 @@ const assert=require('node:assert/strict');
 const fs=require('node:fs'),vm=require('node:vm'),path=require('node:path');
 const read=p=>fs.readFileSync(path.join(__dirname,'..',p),'utf8');
 const app=read('app.js');
-const start=app.indexOf('async function loadFilteredStats()'),end=app.indexOf('function renderTableRows(',start);
+const start=app.indexOf('let filteredRequest = 0'),end=app.indexOf('function renderTableRows(',start);
 assert.ok(start>=0&&end>start);
 const pulls=[...['Rare','Rare','Rare','Super Rare','Ultra Rare'].map((car_rarity,i)=>({id:i+1,pack_group_id:'a',pack_type:'Carbon Fiber',pack_subtype:'Regular',slot_number:i+1,car_rarity,car_name:i===4?'Test Ultra':'Test Rare',car_rq:i===4?60:30,obtained:'Cash',date:'2026-12-01'})),{id:6,pack_group_id:'b',pack_type:'Ceramic',pack_subtype:'Regular',slot_number:1,car_rarity:'Rare',car_name:'Incomplete',car_rq:30,obtained:'Gold',date:'2026-12-02'}];
 async function run(filters={}){
  const els={};const document={getElementById(id){return els[id]??={value:filters[id]??(/rq-|date-|keyword/.test(id)?'':'ALL'),textContent:'',innerHTML:'',classList:{hidden:false,add(){this.hidden=true},remove(){this.hidden=false}}}}};
- const ctx=vm.createContext({document,cachedAllPulls:pulls,filteredMatchedPulls:null,filteredMatchedPackGroups:null,getRarityClass:()=>({}),escapeHtmlText:x=>x,renderFilteredResultsList:()=>{}});
- vm.runInContext(read('odds.js')+'\n'+read('luck-model.js')+'\n'+app.slice(start,end),ctx);
+ const ctx=vm.createContext({document,catalogueCache:{get:async()=>({index:new Map()})},cachedAllPulls:pulls,filteredMatchedPulls:null,filteredMatchedPackGroups:null,getRarityClass:()=>({}),escapeHtmlText:x=>x,renderFilteredResultsList:()=>{}});
+ vm.runInContext(read('odds.js')+'\n'+read('luck-model.js')+'\n'+app.slice(app.indexOf('function countCards('),app.indexOf('function getDuplicateBadge('))+'\n'+app.slice(app.indexOf('function renderCardRanking('),app.indexOf('function renderLuckTimelineCanvas('))+'\n'+app.slice(start,end),ctx);
  await vm.runInContext('loadFilteredStats()',ctx);
  const rows=Object.fromEntries([...els['filtered-table-body'].innerHTML.matchAll(/<tr[^>]*>([\s\S]*?)<\/tr>/g)].map(m=>{const cells=[...m[1].matchAll(/<td[^>]*>([^<]*)<\/td>/g)].map(x=>x[1]);return [cells[0],cells.slice(1)]}));
  return {els,rows,matched:ctx.filteredMatchedPulls.length};
