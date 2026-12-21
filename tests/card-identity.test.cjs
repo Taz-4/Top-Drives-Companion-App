@@ -11,9 +11,10 @@ function fixture(cars, pulls, aliases = []) {
         return {
             id, innerHTML:'', textContent:'', children:[],
             value: /rq-|date-|keyword/.test(id) ? '' : id === 'luck-period-select' ? 'all' : 'ALL',
-            addEventListener(){}, setAttribute(){}, classList:{add(){},remove(){}},
+            listeners:{}, addEventListener(type, fn){this.listeners[type]=fn;}, setAttribute(){},
+            classList:{add(){},remove(){},toggle(){},contains(){return false;}},
             appendChild(child){this.children.push(child);},
-            querySelectorAll(){return [];}, scrollIntoView(){}
+            querySelectorAll(){return this.children;}, scrollIntoView(){}
         };
     }
     const els = {};
@@ -130,4 +131,24 @@ test('collection audit and app use the same exact historical identifiers',()=>{
 test('a partial history or a repeated page cannot produce a ranking',async()=>{
     const {ctx}=fixture(cars,Array.from({length:1001},(_,i)=>pull(i===1000?0:i,'a')));
     await assert.rejects(ctx.readSearchPages('pulls','*',q=>q.or('is_legacy.is.null,is_legacy.eq.false')),/Duplicate or missing/);
+});
+
+test('editor distinguishes equal names and RQs by year for click and Enter without changing stored names',async()=>{
+    const make=(id,year,prize=false)=>car(id,year,46,{name:'Example Type R',rarity:'Super Rare',is_prize:prize});
+    const {ctx,el,run}=fixture([make('later',2003),make('earlier',1999),make('special',1999,true)],[]);
+    const input=el('edit-car-search');
+    input.value='Example Type R';
+    await ctx.searchCarsForEdit();
+    const results=el('edit-car-results').children;
+    assert.equal(results.length,2);
+    assert.match(results[0].innerHTML,/2003 · Example Type R/);
+    assert.match(results[1].innerHTML,/1999 · Example Type R/);
+    const event={preventDefault(){}};
+    results[1].listeners.click(event);
+    assert.equal(el('preview-car-name').textContent,'1999 · Example Type R (RQ 46)');
+    assert.equal(run('pendingEditSelection.id'),'earlier');
+    assert.equal(run('pendingEditSelection.name'),'Example Type R');
+    input.listeners.keydown({...event,key:'Enter'});
+    assert.equal(run('pendingEditSelection.id'),'later');
+    assert.equal(input.value,'2003 · Example Type R (RQ 46)');
 });

@@ -2621,12 +2621,12 @@ let packEditTypeDropdown, packEditObtainedDropdown, packEditFlavourDropdown;
                 row.type = 'button';
                 row.className = 'car-suggestion-row car-suggestion-grid-edit w-full p-2 text-left cursor-pointer text-xs border-b border-slate-800 last:border-0 rounded';
                 row.setAttribute('role', 'option');
-                row.innerHTML = `<span class="min-w-0 text-slate-100 font-medium truncate">${escapeHtmlText(car.name)}</span><span class="suggestion-rq font-mono ${classes.text}">RQ ${car.rq}</span><span class="suggestion-rarity font-mono ${classes.text}">${escapeHtmlText(car.rarity)}</span>`;
+                row.innerHTML = `<span class="min-w-0 text-slate-100 font-medium truncate">${car.model_year ? escapeHtmlText(String(car.model_year)) + " · " : ""}${escapeHtmlText(car.name)}</span><span class="suggestion-rq font-mono ${classes.text}">RQ ${car.rq}</span><span class="suggestion-rarity font-mono ${classes.text}">${escapeHtmlText(car.rarity)}</span>`;
                 row._car = car;
                 row.addEventListener('mousedown', event => event.preventDefault());
                 row.addEventListener('click', event => {
                     event.preventDefault();
-                    selectReplacementCar(car.id, car.name, car.rarity, car.rq);
+                    selectReplacementCar(car);
                 });
                 container.appendChild(row);
             });
@@ -2645,10 +2645,11 @@ function moveEditCarSuggestionHighlight(nextIndex) {
             });
         }
 
-                function selectReplacementCar(id, name, rarity, rq) {
+        function selectReplacementCar({id, name, rarity, rq, model_year}) {
             pendingEditSelection = { id, name, rarity, rq };
-            document.getElementById('edit-car-search').value = `${name} (RQ ${rq})`;
-            document.getElementById('preview-car-name').textContent = `${name} (RQ ${rq})`;
+            const label = `${model_year ? model_year + ' · ' : ''}${name} (RQ ${rq})`;
+            document.getElementById('edit-car-search').value = label;
+            document.getElementById('preview-car-name').textContent = label;
 
             const badge = document.getElementById('preview-car-badge');
             const classes = getRarityClass(rarity);
@@ -2737,7 +2738,7 @@ function moveEditCarSuggestionHighlight(nextIndex) {
                 const selected = rows[editCarSuggestionIndex] || rows[0];
                 if (selected && selected._car) {
                     const car = selected._car;
-                    selectReplacementCar(car.id, car.name, car.rarity, car.rq);
+                    selectReplacementCar(car);
                 }
             }
         });
